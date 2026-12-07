@@ -34,7 +34,7 @@ struct MatchBand: View {
       let layout = SpecificationLayout(width: width, inspectorOpen: inspectorOpen)
       ZStack(alignment: .topLeading) {
         HStack(spacing: 10) {
-          Text("Match").fontWeight(.semibold)
+          Text("Match").fontWeight(.semibold).accessibilityAddTraits(.isHeader)
           Text(
             "Optimize one \(Text("B").bold().foregroundColor(Color(nsColor: WorkbenchStyle.blue))) setting at a time. Each search keeps your other preview settings."
           ).font(.system(size: 11)).foregroundStyle(WorkbenchStyle.secondaryInk)

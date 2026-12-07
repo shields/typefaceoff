@@ -179,6 +179,29 @@ import TypefaceCore
     }
   }
 
+  @Test func sectionTitlesAreHeadings() async throws {
+    let host = WorkbenchTestHost(WorkbenchView(model: WorkbenchModel()), width: 1440)
+    defer { host.window.close() }
+    _ = try await host.populatedDifferenceStrip()
+    func headings() -> Set<String> {
+      Set(
+        host.elements.filter {
+          $0.accessibilityRole?() == NSAccessibility.Role(rawValue: "AXHeading")
+        }
+        .compactMap { element in
+          let value: Any? = element.accessibilityValue?()
+          return [element.accessibilityLabel?(), value as? String]
+            .compactMap { $0 }.first { !$0.isEmpty }
+        })
+    }
+    try await host.press("Toggle comparison inspector")
+    try await host.settle(
+      until: { headings().isSuperset(of: ["Appearance", "Typography"]) },
+      describing: "\(headings())")
+    try await host.press("Match…")
+    try await host.settle(until: { headings().contains("Match") }, describing: "\(headings())")
+  }
+
   @Test func canvasDescribesOnlyInstalledFontsAndReportsMissingCharacters() throws {
     let font = FontConfiguration("HelveticaNeue")
     let missing = FontConfiguration("TypefaceOff-Not-Installed")

@@ -17,15 +17,20 @@ import SwiftUI
 struct ResetButton: View {
   let label: String
   let action: () -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var activation = false
 
   var body: some View {
     Button {
-      activation.toggle()
+      activation = Self.activation(after: activation, reduceMotion: reduceMotion)
       action()
     } label: {
       Image(systemName: "slider.horizontal.2.arrow.trianglehead.counterclockwise")
         .symbolEffect(.wiggle, options: .nonRepeating, value: activation)
     }.accessibilityLabel(label)
+  }
+
+  static func activation(after current: Bool, reduceMotion: Bool) -> Bool {
+    reduceMotion ? current : !current
   }
 }

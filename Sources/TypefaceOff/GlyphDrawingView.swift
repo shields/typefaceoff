@@ -20,7 +20,6 @@ final class GlyphDrawingView: NSView {
   var differentiateWithoutColor = false
   var navigate: (Int) -> Void = { _ in }
   var showText: () -> Void = {}
-  var focusChanged: (Bool) -> Void = { _ in }
   private var focusRequest: UUID?
   private var comparison = Comparison()
   private var renderGeneration: UInt64 = 0
@@ -45,20 +44,15 @@ final class GlyphDrawingView: NSView {
 
   override var acceptsFirstResponder: Bool { true }
 
-  var hasKeyboardFocus: Bool {
-    window?.isKeyWindow == true && window?.firstResponder === self
+  override var focusRingMaskBounds: NSRect {
+    // The ring is drawn outside its mask, so keep it 4 screen points inside the clip view.
+    let inset = 4 / (enclosingScrollView?.magnification ?? 1)
+    let visible = visibleRect
+    return visible.insetBy(dx: min(inset, visible.width / 2), dy: min(inset, visible.height / 2))
   }
 
-  override func becomeFirstResponder() -> Bool {
-    let accepted = super.becomeFirstResponder()
-    updateFocusState()
-    return accepted
-  }
-
-  override func resignFirstResponder() -> Bool {
-    let accepted = super.resignFirstResponder()
-    updateFocusState()
-    return accepted
+  override func drawFocusRingMask() {
+    NSBezierPath(rect: focusRingMaskBounds).fill()
   }
 
   func requestFocus(_ request: UUID) {
@@ -69,26 +63,7 @@ final class GlyphDrawingView: NSView {
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
-    NotificationCenter.default.removeObserver(self)
-    if let window {
-      for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
-        NotificationCenter.default.addObserver(
-          self, selector: #selector(updateFocusState), name: name, object: window)
-      }
-    }
     if focusRequest != nil { window?.makeFirstResponder(self) }
-    updateFocusState()
-  }
-
-  deinit { NotificationCenter.default.removeObserver(self) }
-
-  @objc private func updateFocusState() {
-    // First-responder callbacks run before the window finishes changing responders.
-    // Defer the SwiftUI state update until both AppKit and view updates finish.
-    Task { @MainActor [weak self] in
-      guard let self else { return }
-      focusChanged(hasKeyboardFocus)
-    }
   }
 
   override func mouseDown(with event: NSEvent) {
@@ -128,6 +103,15 @@ final class GlyphDrawingView: NSView {
       showText()
     }
     return true
+  }
+
+  override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+    guard let scroll = enclosingScrollView as? GlyphScrollView, scroll.magnification > 1 else {
+      return []
+    }
+    return GlyphScrollView.PanDirection.allCases.map { direction in
+      NSAccessibilityCustomAction(name: direction.actionName) { scroll.pan(direction) }
+    }
   }
 
   override func keyDown(with event: NSEvent) {

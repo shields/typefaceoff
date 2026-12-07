@@ -53,6 +53,7 @@ final class GlyphScrollView: NSScrollView {
   override func reflectScrolledClipView(_ clipView: NSClipView) {
     super.reflectScrolledClipView(clipView)
     annotations.needsDisplay = true
+    canvas.noteFocusRingMaskChanged()
   }
 
   func setZoom(_ value: Double, at point: NSPoint? = nil) {
@@ -69,6 +70,37 @@ final class GlyphScrollView: NSScrollView {
     canvas.needsDisplay = true
     annotations.needsDisplay = true
     window?.invalidateCursorRects(for: canvas)
+  }
+
+  enum PanDirection: CaseIterable {
+    case left, right, up, down
+
+    var actionName: String {
+      switch self {
+      case .left: "Pan left"
+      case .right: "Pan right"
+      case .up: "Pan up"
+      case .down: "Pan down"
+      }
+    }
+
+    var unit: (x: Double, y: Double) {
+      switch self {
+      case .left: (-1, 0)
+      case .right: (1, 0)
+      case .up: (0, 1)
+      case .down: (0, -1)
+      }
+    }
+  }
+
+  func pan(_ direction: PanDirection) -> Bool {
+    let before = contentView.bounds.origin
+    pan(
+      by: NSSize(
+        width: direction.unit.x * contentSize.width / 4,
+        height: direction.unit.y * contentSize.height / 4))
+    return contentView.bounds.origin != before
   }
 
   func pan(by delta: NSSize) {

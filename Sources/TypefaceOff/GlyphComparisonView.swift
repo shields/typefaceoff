@@ -23,7 +23,6 @@ struct GlyphComparisonView: View {
   let select: (String) -> Void
   let navigate: (Int) -> Void
   let showText: () -> Void
-  let focusChanged: (Bool) -> Void
   @Binding private var zoom: Double
   @State private var appeared: Bool
   @Environment(\.locale) private var locale
@@ -31,7 +30,7 @@ struct GlyphComparisonView: View {
   init(
     comparison: Comparison, focusRequest: UUID, searching: Binding<Bool>,
     select: @escaping (String) -> Void, navigate: @escaping (Int) -> Void,
-    showText: @escaping () -> Void, focusChanged: @escaping (Bool) -> Void,
+    showText: @escaping () -> Void,
     zoom: Binding<Double> = .constant(1)
   ) {
     self.comparison = comparison
@@ -40,7 +39,6 @@ struct GlyphComparisonView: View {
     self.select = select
     self.navigate = navigate
     self.showText = showText
-    self.focusChanged = focusChanged
     _zoom = zoom
     _appeared = State(initialValue: false)
   }
@@ -54,8 +52,7 @@ struct GlyphComparisonView: View {
           .frame(width: layout.stageX, height: geometry.size.height)
         GlyphCanvas(
           comparison: comparison, focusRequest: focusRequest, navigate: navigate,
-          showText: showText,
-          focusChanged: focusChanged, zoom: $zoom
+          showText: showText, zoom: $zoom
         ).frame(width: layout.stageWidth, height: geometry.size.height).offset(x: layout.stageX)
         searchButton.frame(width: layout.stageX - 128, alignment: .leading).offset(x: 64, y: 11)
         metrics(layout).offset(y: layout.baseline + 66)
@@ -221,7 +218,6 @@ struct GlyphCanvas: NSViewRepresentable {
   let focusRequest: UUID
   let navigate: (Int) -> Void
   let showText: () -> Void
-  let focusChanged: (Bool) -> Void
   @Binding var zoom: Double
   @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
@@ -230,7 +226,6 @@ struct GlyphCanvas: NSViewRepresentable {
     let view = scroll.canvas
     view.navigate = navigate
     view.showText = showText
-    view.focusChanged = focusChanged
     view.differentiateWithoutColor = differentiateWithoutColor
     view.update(comparison)
     view.requestFocus(focusRequest)

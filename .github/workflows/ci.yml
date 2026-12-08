@@ -63,7 +63,7 @@ jobs:
       ${{ !cancelled() && needs.reuse.result != 'failure' &&
       needs.reuse.outputs.reused != 'true' }}
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -81,8 +81,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Lint
         run: make lint
+      # A step timeout, unlike the job's, leaves time for the diagnostics below.
       - name: Test with coverage
+        id: coverage
         run: make coverage
+        timeout-minutes: 25
+      # The app's test host runs outside this step's processes, so a hang outlives the step.
+      - name: Sample every process
+        if: ${{ failure() && steps.coverage.outcome == 'failure' }}
+        run: sudo spindump -noTarget 5 -o .build/spindump.txt
+        timeout-minutes: 5
+      # Quiet xcodebuild output omits test attachments and diagnostics, which the result bundle keeps.
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ failure() && steps.coverage.outcome == 'failure' }}
+        with:
+          name: TestResults
+          path: |
+            .build/TestResults.xcresult
+            .build/spindump.txt
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Build the app
         run: make build
 

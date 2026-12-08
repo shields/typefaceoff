@@ -605,7 +605,8 @@ tap
 diff -u <(printf '2 %s true\n' "$proposal") <(open_prs)
 main_tip=$(git --git-dir="$TAP_REMOTE" rev-parse main)
 [ "$(git --git-dir="$TAP_REMOTE" rev-parse "$proposal^")" = "$main_tip" ]
-git --git-dir="$TAP_REMOTE" show "$proposal:Casks/typefaceoff.rb" | grep -qx '  version "0.20261123.1"'
+cask=$(git --git-dir="$TAP_REMOTE" show "$proposal:Casks/typefaceoff.rb")
+grep -qx '  version "0.20261123.1"' <<<"$cask"
 git --git-dir="$TAP_REMOTE" show-ref --verify --quiet refs/heads/other
 grep -q '^pr close 1 -R shields/homebrew-tap --delete-branch ' "$TAP_STATE/calls"
 tap_setup '[]'

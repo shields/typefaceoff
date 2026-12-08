@@ -55,7 +55,7 @@ GENERATE_SBOM = bash scripts/app-sbom.sh "$(ARCHIVE)" "$(SBOM_DERIVED_DATA)" "$(
 
 .PHONY: build project run test test-package test-app build-for-testing stage-support test-without-building test-vm smoke-launch coverage coverage-vm lint fmt setup review fuzz fuzz-build fuzz-vm-setup fuzz-vm fuzz-replay fuzz-minimize fuzz-benchmark frequencies benchmark startup-build benchmark-startup profile-startup
 .PHONY: axpress-repro-build axpress-repro tab-picker-repro-build tab-picker-repro
-.PHONY: benchmark-highlights test-fuzz-vm ci-reuse test-ci-reuse
+.PHONY: benchmark-highlights test-fuzz-vm ci-reuse test-ci-reuse ci-watchdog test-ci-watchdog
 .PHONY: archive ci-archive developer-id-archive dmg ci-dmg testflight sbom test-release store-screenshots
 .PHONY: languages languages-check test-languages
 
@@ -92,7 +92,7 @@ run: build
 test: test-package
 	$(MAKE) test-app
 
-test-package: test-fuzz-vm test-ci-reuse test-languages test-release
+test-package: test-fuzz-vm test-ci-reuse test-ci-watchdog test-languages test-release
 	# Font discovery shares macOS's font registry; serialize the package tests.
 	swift test $(SWIFT_FLAGS) --enable-code-coverage --no-parallel
 
@@ -104,6 +104,12 @@ ci-reuse:
 
 test-ci-reuse:
 	sh scripts/test-ci-reuse.sh
+
+ci-watchdog:
+	sh scripts/ci-watchdog.sh
+
+test-ci-watchdog:
+	sh scripts/test-ci-watchdog.sh
 
 test-app: project
 	rm -rf .build/xcode/Build/ProfileData

@@ -87,6 +87,14 @@ executes no tests fails. A push to `main` skips the macOS jobs when
 `make ci-reuse` finds a branch run of the same tree, finished within the last
 day, whose every job passed on GitHub-hosted runners.
 
+CI runs only on pushes, and Renovate rebases only on conflict, so a Renovate
+pull request whose head commit never got a CI run would wait forever. Every six
+hours a scheduled workflow runs `make ci-watchdog`, which adds Renovate’s
+`rebase` label to such a pull request with auto-merge enabled, once it has been
+idle for three hours, so Renovate pushes it again. `make test-ci-watchdog` runs
+the script against a canned pull request list, and `make test-package` includes
+it.
+
 `make test-vm` runs the native suite that `make test-app` runs, but in a macOS
 27 virtual machine, so the test windows never appear on this Mac’s desktop and
 nothing done there disturbs them. It builds the suite here with

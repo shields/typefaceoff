@@ -142,20 +142,34 @@ import Testing
   private func comparisonWindow(
     excluding existing: [NSWindow] = [], sourceLocation: SourceLocation = #_sourceLocation
   ) async throws -> NSWindow {
-    let deadline = ContinuousClock.now + .seconds(10)
+    // Concurrent suites share the main actor, so the budget is a number of polls: time spent
+    // running other tests does not use it up. The deadline only bounds a starved wait.
+    var polls = 0
+    let deadline = ContinuousClock.now + .seconds(120)
     while true {
       if NSApp.isHidden { NSApp.unhideWithoutActivation() }
       if let window = NSApp.windows.first(where: {
-        $0.isVisible && $0.title == "Helvetica Neue vs. Arial" && !existing.contains($0)
+        !($0 is WorkbenchTestWindow) && $0.isVisible && $0.title == "Helvetica Neue vs. Arial"
+          && !existing.contains($0)
       }) {
         window.contentView?.layoutSubtreeIfNeeded()
         if findSizeField(in: window) != nil { return window }
       }
       try #require(
-        ContinuousClock.now < deadline, "No visible comparison window with a size field appeared",
+        polls < 200 && ContinuousClock.now < deadline,
+        "No visible comparison window with a size field appeared. \(describeWindows())",
         sourceLocation: sourceLocation)
+      polls += 1
       try await Task.sleep(for: .milliseconds(50))
     }
+  }
+
+  private func describeWindows() -> String {
+    let windows = NSApp.windows.map {
+      "\($0 is WorkbenchTestWindow ? "test host " : "")\($0.title) visible=\($0.isVisible) "
+        + "sizeField=\(findSizeField(in: $0) != nil)"
+    }
+    return "hidden=\(NSApp.isHidden) \(windows)"
   }
 
   private func sizeField(in window: NSWindow) throws -> NSTextField {

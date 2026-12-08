@@ -762,10 +762,24 @@ import TypefaceCore
     }
     let roots = area == nil ? contentRoots : scrolls.map(\.contentView)
     if let result = visibleElement(label, in: roots, until: deadline) { return result }
-    // Older SwiftUI versions expose only the visible portion of a scroll view.
     for scroll in scrolls {
       guard ContinuousClock.now < deadline else { return nil }
       guard let document = scroll.documentView else { continue }
+      // A font table realizes only its visible rows, but its data source lists every row.
+      if let table = document as? NSTableView,
+        let coordinator = table.dataSource as? FontFamilyTable.Coordinator
+      {
+        guard let row = coordinator.parent.choices.firstIndex(where: { $0.title == label })
+        else { continue }
+        table.scrollRowToVisible(row)
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await settle()
+        if let result = visibleElement(label, in: [scroll.contentView], until: deadline) {
+          return result
+        }
+        continue
+      }
+      // Older SwiftUI versions expose only the visible portion of a scroll view.
       let original = scroll.contentView.bounds.origin
       let maximum = document.bounds.height - scroll.contentView.bounds.height
       guard maximum > 0 else { continue }

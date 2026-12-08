@@ -89,9 +89,10 @@ day, whose every job passed on GitHub-hosted runners.
 
 Unlike the shared preset, which rebases only on conflict, this repository has
 Renovate rebase an update branch once it falls behind `main`. An update whose CI
-failed on a broken `main`, or whose push got no CI run, is tested again in the
-next nightly window after `main` moves. To retry one sooner, tick its rebase box
-on the Dependency Dashboard.
+failed on a broken `main`, or whose push got no CI run, is tested again after
+`main` moves. To retry one sooner, tick its rebase box on the Dependency
+Dashboard. Public repositories run standard GitHub-hosted runners free, so
+Renovate has no schedule.
 
 `make test-vm` runs the native suite that `make test-app` runs, but in a macOS
 27 virtual machine, so the test windows never appear on this Mac’s desktop and

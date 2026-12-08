@@ -14,15 +14,22 @@
 
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: [
-    "github>shields/right-answers//renovate/base.json5",
-    "github>shields/right-answers//renovate/paid-ci.json5",
-  ],
+  extends: ["github>shields/right-answers//renovate/base.json5"],
   automerge: true,
   // CI runs only on pushes, so an update whose CI failed on a broken main is tested again only
-  // when Renovate rebases it. The paid-ci schedule limits these rebases to its nightly window.
+  // when Renovate rebases it.
   rebaseWhen: "behind-base-branch",
   packageRules: [
+    {
+      matchDatasources: ["npm"],
+      matchUpdateTypes: ["minor", "patch", "pin", "digest"],
+      groupName: "JavaScript non-major dependencies",
+    },
+    {
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "pin", "digest"],
+      groupName: "GitHub Actions non-major dependencies",
+    },
     {
       matchManagers: ["swift"],
       matchUpdateTypes: ["minor", "patch", "pin", "digest"],

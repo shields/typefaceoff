@@ -28,11 +28,11 @@ concurrency:
 
 jobs:
   watchdog:
-    name: Rebase Renovate pull requests that have no CI
+    name: Rebase stalled Renovate pull requests
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
-      contents: read # Checks out the watchdog script
+      contents: read # Checks out the watchdog script and compares each branch with its base
       pull-requests: read # Lists open pull requests
       checks: read # Reads the check runs in each pull request's status rollup
       statuses: read # Reads the commit statuses in each pull request's status rollup

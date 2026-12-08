@@ -58,7 +58,7 @@ ignore = [
 "Tests/LanguageDataTests/*.py" = ["S101", "PLR2004"]
 
 [tool.ty.rules]
-unresolved-import = "error"
+import-not-found = "error"
 
 [tool.ty.environment]
 extra-paths = ["scripts"]

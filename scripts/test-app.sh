@@ -32,10 +32,28 @@ if test "$status" -eq 0; then
         status=1
     fi
 fi
+tests=
+if test -d "$result"; then
+    if tests=$(xcrun xcresulttool get test-results tests --path "$result"); then
+        if slowest=$(printf '%s' "$tests" | jq -r '
+            [.. | objects | select(.nodeType? == "Test Case" and .durationInSeconds? != null)]
+            | sort_by(-.durationInSeconds) | .[:15][]
+            | "\(.durationInSeconds * 100 | round / 100) s  \(.nodeIdentifier // .name)"'); then
+            echo "Slowest tests:"
+            printf '%s\n' "$slowest"
+        else
+            echo "Could not list the slowest tests from $result." >&2
+            test "$status" -ne 0 || status=1
+        fi
+    else
+        echo "Could not read the test results from $result." >&2
+        test "$status" -ne 0 || status=1
+    fi
+fi
 if test "$status" -eq 0; then
     # SwiftUI reports misuse, such as publishing changes during a view update, only as runtime
     # warnings, which leave the tests passing.
-    warnings=$(xcrun xcresulttool get test-results tests --path "$result" | jq -r '
+    warnings=$(printf '%s' "$tests" | jq -r '
         paths(objects and .nodeType? == "Runtime Warning") as $path
         | getpath($path) as $warning
         | "\($warning.sourceLocation.filePath // "unknown"):\($warning.sourceLocation.lineNumber // 0): runtime warning in \(getpath($path[0:-2]).name): \($warning.name)"')

@@ -614,7 +614,7 @@ the Match band and its "was", the relation labels and the picker's distances.
 | Type a grapheme and press Return to inspect any Unicode character                              | Toolbar search                                                                   | A query of exactly one grapheme (several code points allowed) inspects that grapheme on Return, ranked or not |
 | Find Character (⌘F): by name, the character, or a code point                                   | Toolbar search; the character's name in Glyph                                    | Search field with a result list; ↑/↓, Return, Escape                                                          |
 | Return to Text                                                                                 | Click the overlay at 100%; ⌘1                                                    | Click; view switch                                                                                            |
-| Zoom 100-800% at the pointer; pan; reset                                                       | Glyph stage; zoom control; View menu                                             | Wheel, pinch, drag; minus, percentage, plus; ⌘+ ⌘- ⌘0                                                         |
+| Zoom 100-800% at the pointer; pan; reset                                                       | Glyph stage; zoom control; View menu                                             | Wheel, pinch, drag, ⌥← ⌥→ ⌥↑ ⌥↓; minus, percentage, plus; ⌘+ ⌘- ⌘0                                            |
 | Zoom and pan fixed while stepping                                                              | Glyph                                                                            | Unchanged                                                                                                     |
 | Overlay colours                                                                                | Glyph; index line; the key at the end of the index line                          | Drawing; key                                                                                                  |
 | Baseline, x-height and advance guides                                                          | Glyph                                                                            | Neutral hairlines with A and B letters                                                                        |
@@ -676,10 +676,11 @@ opening the inspector in a window narrower than 1280 widens the window.
 | View       | Text ⌘1, Glyph ⌘2, Languages ⌘3; Show Inspector ⌃⌘I; Shape ⇧⌘1, Spacing ⇧⌘2, Frequency ⇧⌘F; Zoom In ⌘+, Zoom Out ⌘-, Actual Size ⌘0; Previous Character, Next Character                                |
 | Comparison | Font A ⌥⌘1 and Font B ⌥⌘2 (focus that row's family; Return opens the picker); Swap Fonts ⌥⌘S; Link Appearance; Make Sizes Equal; Reset Appearance; Reset Typography; Match… ⇧⌘M; Edit Sample Text… ⇧⌘E |
 
-In the window: ← → step characters; ↑ ↓ in a number step it (⇧ x10, ⌥ ÷10);
-Return commits and ⌥Return commits to both fonts; Tab runs toolbar, label row,
-row A, row B, index line (one stop, arrows inside), canvas, inspector; Escape
-leaves a field, a popover or Match; Return applies Match.
+In the window: ← → step characters, and ⌥← ⌥→ ⌥↑ ⌥↓ pan a zoomed glyph; ↑ ↓ in a
+number step it (⇧ x10, ⌥ ÷10); Return commits and ⌥Return commits to both fonts;
+Tab runs toolbar, label row, row A, row B, index line (one stop, arrows inside),
+canvas, inspector; Escape leaves a field, a popover or Match; Return applies
+Match.
 
 ⌃⌘I is what `InspectorCommands` supplies. ⌥⌘1 and ⌥⌘2 keep their keys and change
 meaning from "toggle an inspector" to "go to that font".

@@ -75,6 +75,16 @@ final class GlyphScrollView: NSScrollView {
   enum PanDirection: CaseIterable {
     case left, right, up, down
 
+    init?(keyCode: UInt16) {
+      switch keyCode {
+      case 123: self = .left
+      case 124: self = .right
+      case 125: self = .down
+      case 126: self = .up
+      default: return nil
+      }
+    }
+
     var actionName: String {
       switch self {
       case .left: "Pan left"

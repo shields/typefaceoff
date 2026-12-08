@@ -214,6 +214,50 @@ import TypefaceCore
     #expect(scroll.magnification == 2)
   }
 
+  @Test func optionArrowKeysPanAZoomedGlyphWithoutSteppingCharacters() throws {
+    let scroll = makeScroll()
+    var steps: [Int] = []
+    scroll.canvas.navigate = { steps.append($0) }
+    let visible = { scroll.contentView.bounds.origin }
+    func press(_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags = .option, on view: NSView)
+      throws
+    {
+      view.keyDown(
+        with: try #require(
+          NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: modifiers.union(.numericPad),
+            timestamp: 0, windowNumber: 0, context: nil, characters: "",
+            charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode)))
+    }
+    try press(124, on: scroll.canvas)
+    #expect(visible() == .zero)
+    try press(124, on: GlyphDrawingView())
+    scroll.setZoom(2)
+    let start = visible()
+    let step = NSSize(width: scroll.contentSize.width / 8, height: scroll.contentSize.height / 8)
+    for (keyCode, dx, dy) in [(123, -1.0, 0.0), (126, -1, 1), (124, 0, 1), (125, 0, 0)] {
+      try press(UInt16(keyCode), on: scroll.canvas)
+      #expect(abs(visible().x - (start.x + dx * step.width)) < 1)
+      #expect(abs(visible().y - (start.y + dy * step.height)) < 1)
+    }
+    try press(0, on: scroll.canvas)
+    for modifiers: NSEvent.ModifierFlags in [
+      [.option, .shift], [.option, .control], [.option, .command], [], [.shift],
+    ] {
+      try press(126, modifiers, on: scroll.canvas)
+    }
+    #expect(visible() == start)
+    for _ in 0..<8 { try press(123, on: scroll.canvas) }
+    let edge = visible()
+    try press(123, on: scroll.canvas)
+    #expect(visible() == edge)
+    #expect(steps.isEmpty)
+    try press(124, [.shift], on: scroll.canvas)
+    try press(123, [], on: scroll.canvas)
+    #expect(steps == [1, -1])
+    #expect(scroll.magnification == 2)
+  }
+
   @Test func focusRingFramesTheVisiblePartOfTheCanvas() throws {
     let window = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 100, height: 80), styleMask: [],

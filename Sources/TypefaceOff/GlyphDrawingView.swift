@@ -115,9 +115,14 @@ final class GlyphDrawingView: NSView {
   }
 
   override func keyDown(with event: NSEvent) {
-    guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
-      [123, 124].contains(event.keyCode)
-    else {
+    let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+    if modifiers == .option, let direction = GlyphScrollView.PanDirection(keyCode: event.keyCode),
+      let scroll = enclosingScrollView as? GlyphScrollView, scroll.magnification > 1
+    {
+      _ = scroll.pan(direction)
+      return
+    }
+    guard modifiers.subtracting(.shift).isEmpty, [123, 124].contains(event.keyCode) else {
       super.keyDown(with: event)
       return
     }
@@ -149,7 +154,8 @@ final class GlyphDrawingView: NSView {
     }
     setAccessibilityLabel(description)
     setAccessibilityHelp(
-      "Scroll the mouse wheel or pinch to zoom. When zoomed, drag or use two fingers to pan. "
+      "Scroll the mouse wheel or pinch to zoom. When zoomed, drag, use two fingers, "
+        + "or press Option with an arrow key to pan. "
         + "At 100%, click to return to text. Use Left Arrow and Right Arrow to inspect characters.")
     needsDisplay = true
   }

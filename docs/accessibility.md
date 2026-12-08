@@ -58,7 +58,7 @@ and that meaningful transitions become dissolves or fades
 
 - The app draws no animation of its own except the Reset symbol’s wiggle, which
   does not play with Reduce Motion on. Zoom and pan follow the wheel, pinch,
-  drag, buttons, and accessibility actions directly and are not animated.
+  drag, buttons, keys, and accessibility actions directly and are not animated.
 - System spinners mark work in progress in the Differences heading, Match,
   character search, language coverage, and the Languages page. They are the
   system’s and do not follow the setting.
@@ -126,16 +126,17 @@ as “Pan left” and “Zoom out” ([criteria][voice-control]).
 - Zoom has buttons and View menu items. A zoomed glyph has Pan left, Pan right,
   Pan up, and Pan down accessibility actions, and Left and Right Arrow move
   between characters.
-- Keyboard: Tab reaches every control, and the glyph canvas shows the system
-  focus ring. A zoomed glyph can be panned only by pointer or through the
-  accessibility actions: the arrow keys move between characters, and the spec
-  defines no pan keys.
+- Keyboard: with Full Keyboard Access on, Tab reaches every control, and the
+  glyph canvas shows the system focus ring. With the canvas focused, Option with
+  an arrow key pans a zoomed glyph by the same step as the Pan actions, and the
+  canvas’s help says so.
 - Open: spoken names that differ from the visible text (the field “22” is named
   “Font A size”) rely on Show names or Show numbers; whether Voice Control’s own
   scroll and zoom commands reach the glyph canvas is unverified.
 - Check: Show names and Show numbers in the main window, the inspector, Match,
   the font and character pickers, and the sample text editor; dictate into every
-  field; pan and zoom a glyph by voice; Undo and Redo by voice.
+  field; pan and zoom a glyph by voice; Undo and Redo by voice; pan with Option
+  and the arrow keys under Full Keyboard Access and Sticky Keys.
 
 ## VoiceOver
 

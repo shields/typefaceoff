@@ -19,6 +19,9 @@
     "github>shields/right-answers//renovate/paid-ci.json5",
   ],
   automerge: true,
+  // CI runs only on pushes, so an update whose CI failed on a broken main is tested again only
+  // when Renovate rebases it. The paid-ci schedule limits these rebases to its nightly window.
+  rebaseWhen: "behind-base-branch",
   packageRules: [
     {
       matchManagers: ["swift"],

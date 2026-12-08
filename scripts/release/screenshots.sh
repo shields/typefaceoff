@@ -20,7 +20,8 @@ for screen in text glyph-1440 languages; do
         exit 1
         ;;
     esac
-    if ! sips -g hasAlpha "$file" | grep -q 'hasAlpha: no$'; then
+    alpha=$(sips -g hasAlpha "$file")
+    if ! grep -q 'hasAlpha: no$' <<<"$alpha"; then
         echo "Store screenshot has an alpha channel: $screen" >&2
         exit 1
     fi

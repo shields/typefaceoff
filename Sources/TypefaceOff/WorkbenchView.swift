@@ -29,7 +29,6 @@ struct WorkbenchView: View {
   @State private var showEditor: Bool
   @State private var customText: String
   @State private var glyphFocusRequest: UUID
-  @State private var glyphFocused: Bool
   @State private var searchingCharacters: Bool
 
   // Initialize state explicitly so Xcode 26's coverage does not include unused
@@ -45,7 +44,6 @@ struct WorkbenchView: View {
     _showEditor = State(initialValue: false)
     _customText = State(initialValue: "")
     _glyphFocusRequest = State(initialValue: UUID())
-    _glyphFocused = State(initialValue: false)
     _searchingCharacters = State(initialValue: false)
   }
 
@@ -140,8 +138,7 @@ struct WorkbenchView: View {
             comparison: displayedComparison, focusRequest: glyphFocusRequest,
             searching: characterSearch,
             select: selectGlyph, navigate: navigate,
-            showText: { model.updatePresentation { $0.mode = .text } },
-            focusChanged: { glyphFocused = $0 }, zoom: $glyphZoom)
+            showText: { model.updatePresentation { $0.mode = .text } }, zoom: $glyphZoom)
         case .languages:
           LanguageBrowserView(
             browser: model.languages, comparison: comparison, inspect: selectGlyph,

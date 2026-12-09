@@ -183,6 +183,123 @@ import TypefaceCore
     }
   }
 
+  @Test func panActionsAppearOnlyWhenZoomedAndReportTheEdges() throws {
+    let scroll = makeScroll()
+    #expect(scroll.canvas.accessibilityCustomActions()?.isEmpty == true)
+    #expect(GlyphDrawingView().accessibilityCustomActions()?.isEmpty == true)
+    scroll.setZoom(2)
+    let actions = try #require(scroll.canvas.accessibilityCustomActions())
+    #expect(actions.map(\.name) == ["Pan left", "Pan right", "Pan up", "Pan down"])
+    func pan(_ name: String) -> Bool {
+      actions.first { $0.name == name }?.handler?() ?? false
+    }
+    let visible = { scroll.contentView.bounds }
+    let document = scroll.canvas.bounds
+    let start = visible().origin
+    #expect(pan("Pan left"))
+    #expect(abs(visible().minX - (start.x - scroll.contentSize.width / 8)) < 1)
+    #expect(visible().minY == start.y)
+    #expect(pan("Pan up"))
+    #expect(abs(visible().minY - (start.y + scroll.contentSize.height / 8)) < 1)
+    for (name, edge) in [
+      ("Pan left", { abs(visible().minX - document.minX) < 1 }),
+      ("Pan right", { abs(visible().maxX - document.maxX) < 1 }),
+      ("Pan up", { abs(visible().maxY - document.maxY) < 1 }),
+      ("Pan down", { abs(visible().minY - document.minY) < 1 }),
+    ] {
+      for _ in 0..<8 { _ = pan(name) }
+      #expect(edge(), "\(name) reaches its edge")
+      #expect(!pan(name), "\(name) reports that it cannot move")
+    }
+    #expect(scroll.magnification == 2)
+  }
+
+  @Test func optionArrowKeysPanAZoomedGlyphWithoutSteppingCharacters() throws {
+    let scroll = makeScroll()
+    var steps: [Int] = []
+    scroll.canvas.navigate = { steps.append($0) }
+    let visible = { scroll.contentView.bounds.origin }
+    func press(_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags = .option, on view: NSView)
+      throws
+    {
+      view.keyDown(
+        with: try #require(
+          NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: modifiers.union(.numericPad),
+            timestamp: 0, windowNumber: 0, context: nil, characters: "",
+            charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode)))
+    }
+    try press(124, on: scroll.canvas)
+    #expect(visible() == .zero)
+    try press(124, on: GlyphDrawingView())
+    scroll.setZoom(2)
+    let start = visible()
+    let step = NSSize(width: scroll.contentSize.width / 8, height: scroll.contentSize.height / 8)
+    for (keyCode, dx, dy) in [(123, -1.0, 0.0), (126, -1, 1), (124, 0, 1), (125, 0, 0)] {
+      try press(UInt16(keyCode), on: scroll.canvas)
+      #expect(abs(visible().x - (start.x + dx * step.width)) < 1)
+      #expect(abs(visible().y - (start.y + dy * step.height)) < 1)
+    }
+    try press(0, on: scroll.canvas)
+    for modifiers: NSEvent.ModifierFlags in [
+      [.option, .shift], [.option, .control], [.option, .command], [], [.shift],
+    ] {
+      try press(126, modifiers, on: scroll.canvas)
+    }
+    #expect(visible() == start)
+    for _ in 0..<8 { try press(123, on: scroll.canvas) }
+    let edge = visible()
+    try press(123, on: scroll.canvas)
+    #expect(visible() == edge)
+    #expect(steps.isEmpty)
+    try press(124, [.shift], on: scroll.canvas)
+    try press(123, [], on: scroll.canvas)
+    #expect(steps == [1, -1])
+    #expect(scroll.magnification == 2)
+  }
+
+  @Test func focusRingFramesTheVisiblePartOfTheCanvas() throws {
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 100, height: 80), styleMask: [],
+      backing: .buffered, defer: true)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let standalone = GlyphDrawingView(frame: NSRect(x: 0, y: 0, width: 100, height: 80))
+    window.contentView?.addSubview(standalone)
+    #expect(standalone.focusRingMaskBounds == NSRect(x: 4, y: 4, width: 92, height: 72))
+    let narrow = GlyphScrollView()
+    narrow.setFrameSize(NSSize(width: 6, height: 80))
+    narrow.layoutSubtreeIfNeeded()
+    let narrowVisible = narrow.contentView.bounds
+    #expect(narrowVisible.width < 8)
+    #expect(
+      narrow.canvas.focusRingMaskBounds
+        == narrowVisible.insetBy(dx: narrowVisible.width / 2, dy: 4))
+    let scroll = makeScroll()
+    let canvas = scroll.canvas
+    let size = canvas.bounds.size
+    #expect(canvas.focusRingMaskBounds == NSRect(origin: .zero, size: size).insetBy(dx: 4, dy: 4))
+    scroll.setZoom(4)
+    let mask = canvas.focusRingMaskBounds
+    let visible = scroll.contentView.bounds
+    #expect(mask == visible.insetBy(dx: 1, dy: 1))
+    let bitmap = try #require(
+      NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height),
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+    canvas.drawFocusRingMask()
+    NSGraphicsContext.restoreGraphicsState()
+    func alpha(at point: NSPoint) -> CGFloat {
+      bitmap.colorAt(x: Int(point.x), y: Int(size.height - 1 - point.y))?.alphaComponent ?? 0
+    }
+    #expect(alpha(at: NSPoint(x: mask.midX, y: mask.midY)) == 1)
+    #expect(alpha(at: NSPoint(x: mask.minX - 2, y: mask.midY)) == 0)
+    #expect(alpha(at: .zero) == 0)
+  }
+
   private func makeScroll() -> GlyphScrollView {
     _ = NSApplication.shared
     let scroll = GlyphScrollView()

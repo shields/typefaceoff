@@ -112,7 +112,7 @@ struct ComparisonInspector: View {
   private var appearance: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
-        Text("Appearance").fontWeight(.semibold)
+        Text("Appearance").fontWeight(.semibold).accessibilityAddTraits(.isHeader)
         if comparison.hasAppearanceChanges(catalog: model.catalog) {
           Button("Reset") {
             edit("Reset appearance") {

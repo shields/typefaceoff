@@ -29,7 +29,7 @@ import TypefaceCore
       SpecimenText(config: config, text: "a\n.", select: { selected = $0 }),
       width: 400, height: 300)
     defer { host.window.close() }
-    try await host.settle()
+    try await settle(host)
     let view = try #require(host.subviews.compactMap { $0 as? SpecimenNSTextView }.first)
     for span in view.spans {
       let point = try inkCenter(of: span, in: view)
@@ -51,7 +51,7 @@ import TypefaceCore
     config.leading = 12
     let host = WorkbenchTestHost(SpecimenText(config: config, text: "fi\n."))
     defer { host.window.close() }
-    try await host.settle()
+    try await settle(host)
     let view = try #require(host.subviews.compactMap { $0 as? SpecimenNSTextView }.first)
     let layout = try #require(view.layoutManager)
     let line = FontRenderer.line("fi", config: config, size: config.size)
@@ -84,15 +84,15 @@ import TypefaceCore
       SpecimenText(config: config, text: String(repeating: "a\n.\n", count: 80)),
       width: 400, height: 200)
     defer { host.window.close() }
-    try await host.settle()
+    try await settle(host)
     let view = try #require(host.subviews.compactMap { $0 as? SpecimenNSTextView }.first)
     let last = try #require(view.spans.last)
     view.scrollRangeToVisible(last.range)
-    try await host.settle()
+    try await settle(host)
     #expect(view.visibleRect.minY > 0)
     try expectTrackedInkTooltip(for: last, at: inkCenter(of: last, in: view), in: view)
     host.setContent(SpecimenText(config: config, text: "a\n🦄"))
-    try await host.settle()
+    try await settle(host)
     for span in view.spans {
       try expectTrackedInkTooltip(for: span, at: inkCenter(of: span, in: view), in: view)
     }
@@ -132,25 +132,37 @@ import TypefaceCore
     let host = WorkbenchTestHost(
       SpecimenText(config: config, text: sample.text, sample: sample), width: 400, height: 200)
     defer { host.window.close() }
-    try await host.settle()
+    try await settle(host)
     let view = try #require(host.subviews.compactMap { $0 as? SpecimenNSTextView }.first)
     try expectTrackedTooltip(for: #require(view.spans.first), in: view)
 
     let last = try #require(view.spans.last)
     view.scrollRangeToVisible(last.range)
-    try await host.settle()
+    try await settle(host)
     #expect(view.visibleRect.minY > 0)
     try expectTrackedTooltip(for: last, in: view)
 
     host.window.setContentSize(NSSize(width: 600, height: 250))
-    try await host.settle()
+    try await settle(host)
     try expectTrackedTooltip(for: last, in: view)
 
     config.size = 40
     host.setContent(SpecimenText(config: config, text: "a fi 🦄"))
-    try await host.settle()
+    try await settle(host)
     try expectTrackedTooltip(for: #require(view.spans.first), in: view)
     try expectTrackedTooltip(for: #require(view.spans.last), in: view)
+  }
+
+  // Tiling and scrolling queue the tooltip refresh, so settle()'s layout pass can leave one pending.
+  private func settle<Content>(
+    _ host: WorkbenchTestHost<Content>, sourceLocation: SourceLocation = #_sourceLocation
+  ) async throws {
+    try await host.settle()
+    for view in host.subviews.compactMap({ $0 as? SpecimenNSTextView }) {
+      try await waitUntil(
+        { !view.toolTipRefreshScheduled }, describing: "The tooltip refresh stayed queued",
+        sourceLocation: sourceLocation)
+    }
   }
 
   private func expectTrackedTooltip(for span: SpecimenText.GlyphSpan, in view: SpecimenNSTextView)

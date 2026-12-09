@@ -201,8 +201,18 @@ jobs:
           path: .build
       - name: Launch the app
         run: make smoke-launch
+      # A step timeout, unlike the job's, leaves time to upload the result bundle.
       - name: Test
+        id: test
         run: make test-without-building
+        timeout-minutes: 15
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ failure() && steps.test.outcome == 'failure' }}
+        with:
+          name: TestResults-macos-${{ matrix.macos }}
+          path: .build/TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
 
   release:
     name: Dispatch release

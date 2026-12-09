@@ -435,7 +435,7 @@ final class SpecimenNSTextView: NSTextView, NSViewToolTipOwner,
   private var leadingFont: NSFont?
   private var leadingHits: [(rect: NSRect, lineY: CGFloat, glyph: Int)] = []
   private var toolTipRects: [NSRect]?
-  private var toolTipRefreshScheduled = false
+  private(set) var toolTipRefreshScheduled = false
 
   func configureLeading(_ config: FontConfiguration) {
     leadingFont = config.leading.map { _ in FontRenderer.font(config) as NSFont }

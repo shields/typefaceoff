@@ -966,8 +966,12 @@ import TypefaceCore
     let selection = WorkbenchTestMenuSelection(title: item)
     menuSelection = selection
     _ = control.accessibilityPerformPress?()
+    // AppKit drops a press that arrives while another menu is still tracking.
     try await waitUntil(
-      { selection.completed }, describing: "Menu selection did not complete: \(label)",
+      { selection.completed && selection.ended },
+      describing: "Menu selection did not complete: \(label) (began: \(selection.began), "
+        + "completed: \(selection.completed), ended: \(selection.ended), "
+        + "active: \(NSApp.isActive), hidden: \(NSApp.isHidden), key: \(window.isKeyWindow))",
       sourceLocation: sourceLocation)
     try #require(selection.completed, sourceLocation: sourceLocation)
     // AppKit animates dismissal after the selection action and tracking loop end.
@@ -1118,7 +1122,9 @@ extension WorkbenchTestHost where Content == WorkbenchView {
 
 @MainActor private final class WorkbenchTestMenuSelection: NSObject {
   private let title: String?
+  private(set) var began = false
   private(set) var completed = false
+  private(set) var ended = false
 
   init(title: String?) {
     self.title = title
@@ -1131,11 +1137,19 @@ extension WorkbenchTestHost where Content == WorkbenchView {
 
   @objc private func opened(_ notification: Notification) {
     guard let menu = notification.object as? NSMenu else { return }
+    began = true
     NotificationCenter.default.removeObserver(self)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(closed), name: NSMenu.didEndTrackingNotification, object: menu)
     let timer = Timer(
       timeInterval: 0.1, target: self, selector: #selector(select), userInfo: menu, repeats: false)
     RunLoop.main.add(timer, forMode: .common)
     RunLoop.main.add(timer, forMode: .eventTracking)
+  }
+
+  @objc private func closed(_ notification: Notification) {
+    NotificationCenter.default.removeObserver(self)
+    ended = true
   }
 
   @objc private func select(_ timer: Timer) {

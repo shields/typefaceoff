@@ -553,6 +553,10 @@ final class SpecimenNSTextView: NSTextView, NSViewToolTipOwner,
     highlightsDirty = false
   }
 
+  var highlightsMatchViewport: Bool {
+    !highlightsDirty && highlightedCharacters == visibleCharacterRange()
+  }
+
   func scheduleToolTipRefresh() {
     guard !toolTipRefreshScheduled else { return }
     toolTipRefreshScheduled = true

@@ -43,7 +43,7 @@ import TypefaceCore
     let host = WorkbenchTestHost(
       SpecimenText(config: config, text: text, highlights: highlights), width: 400, height: 250)
     defer { host.window.close() }
-    try await host.settle()
+    try await settle(host)
     let view = try #require(host.subviews.compactMap { $0 as? SpecimenNSTextView }.first)
     let storage = try #require(view.textStorage)
     let original = NSAttributedString(attributedString: storage)
@@ -53,44 +53,44 @@ import TypefaceCore
 
     let last = try #require(view.spans.last)
     view.scrollRangeToVisible(last.range)
-    try await host.settle()
+    try await settle(host)
     #expect(view.visibleRect.minY > 0)
     try expectVisibleHighlights(view, highlights: highlights, color: WorkbenchStyle.red)
 
     for next: Set<String> in [["b"], [], ["a", "b", "🦄"]] {
       highlights = next
       host.setContent(SpecimenText(config: config, text: text, highlights: highlights, side: .b))
-      try await host.settle()
+      try await settle(host)
       try expectVisibleHighlights(view, highlights: highlights, color: WorkbenchStyle.blue)
       #expect(storage == original)
       #expect(view.selectedRange() == first.range)
     }
 
     view.scrollRangeToVisible(first.range)
-    try await host.settle()
+    try await settle(host)
     try expectVisibleHighlights(view, highlights: highlights, color: WorkbenchStyle.blue)
     host.window.setContentSize(NSSize(width: 600, height: 400))
-    try await host.settle()
+    try await settle(host)
     try expectVisibleHighlights(view, highlights: highlights, color: WorkbenchStyle.blue)
 
     config.tracking = 0.03
     host.setContent(SpecimenText(config: config, text: text, highlights: highlights, side: .b))
-    try await host.settle()
+    try await settle(host)
     try expectVisibleHighlights(view, highlights: highlights, color: WorkbenchStyle.blue)
 
     for leading: Double? in [12, nil] {
       config.leading = leading
       host.setContent(SpecimenText(config: config, text: text, highlights: highlights, side: .b))
-      try await host.settle()
+      try await settle(host)
       try expectVisibleHighlights(view, highlights: highlights, color: WorkbenchStyle.blue)
       #expect(view.selectedRange() == first.range)
     }
 
     host.setContent(SpecimenText(config: config, text: "fi a 🦄", highlights: highlights, side: .b))
-    try await host.settle()
+    try await settle(host)
     try expectVisibleHighlights(view, highlights: highlights, color: WorkbenchStyle.blue)
     host.setContent(SpecimenText(config: config, text: "", highlights: highlights))
-    try await host.settle()
+    try await settle(host)
     #expect(view.string.isEmpty)
   }
 
@@ -122,6 +122,18 @@ import TypefaceCore
     #expect(model.specimenGlyphs == [[";"]])
     model.comparison.customText = ""
     #expect(model.specimenGlyphs.isEmpty)
+  }
+
+  // The view recolors its viewport when AppKit next draws it, which settle()'s layout pass does not do.
+  private func settle<Content>(
+    _ host: WorkbenchTestHost<Content>, sourceLocation: SourceLocation = #_sourceLocation
+  ) async throws {
+    try await host.settle()
+    for view in host.subviews.compactMap({ $0 as? SpecimenNSTextView }) {
+      try await waitUntil(
+        { view.highlightsMatchViewport }, describing: "The specimen did not recolor its viewport",
+        sourceLocation: sourceLocation)
+    }
   }
 
   private func expectVisibleHighlights(

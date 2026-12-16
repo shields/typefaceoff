@@ -34,7 +34,7 @@ struct ComparisonTypography: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 0) {
-        Text("Typography").fontWeight(.semibold)
+        Text("Typography").fontWeight(.semibold).accessibilityAddTraits(.isHeader)
         if rows.contains(where: changed) {
           Button("Reset") {
             model.edit("Reset typography", undoManager: undoManager) {

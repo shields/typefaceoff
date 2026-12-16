@@ -332,7 +332,7 @@ private struct RequestedSearch: View {
     comparison.mode = .glyph
     return GlyphComparisonView(
       comparison: comparison, focusRequest: UUID(), searching: $searching, select: { _ in },
-      navigate: { _ in }, showText: {}, focusChanged: { _ in })
+      navigate: { _ in }, showText: {})
   }
 }
 

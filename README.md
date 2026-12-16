@@ -48,6 +48,7 @@ make run
 ## Documentation
 
 - [Comparing fonts](docs/usage.md)
+- [Accessibility](docs/accessibility.md)
 - [Development and benchmarks](docs/development.md)
 - [UI fuzzing](docs/fuzzing.md)
 - [DMG, Homebrew, and Mac App Store releases](docs/releases.md)

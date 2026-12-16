@@ -157,6 +157,51 @@ import TypefaceCore
     _ = try await host.element("Comparison inspector scroll area")
   }
 
+  @Test func resetWigglesOnlyWithoutReducedMotion() {
+    #expect(ResetButton.activation(after: false, reduceMotion: false))
+    #expect(!ResetButton.activation(after: true, reduceMotion: false))
+    for current in [false, true] {
+      #expect(ResetButton.activation(after: current, reduceMotion: true) == current)
+    }
+  }
+
+  @Test(arguments: [false, true])
+  func resetActsWhetherOrNotMotionIsReduced(reduceMotion: Bool) async throws {
+    var resets = 0
+    let host = WorkbenchTestHost(
+      ResetButton(label: "Reset size") { resets += 1 }
+        .environment(\._accessibilityReduceMotion, reduceMotion), width: 200, height: 100)
+    defer { host.window.close() }
+    try await host.settle()
+    for expected in 1...2 {
+      try await host.press("Reset size")
+      try await host.settle { resets == expected }
+    }
+  }
+
+  @Test func sectionTitlesAreHeadings() async throws {
+    let host = WorkbenchTestHost(WorkbenchView(model: WorkbenchModel()), width: 1440)
+    defer { host.window.close() }
+    _ = try await host.populatedDifferenceStrip()
+    func headings() -> Set<String> {
+      Set(
+        host.elements.filter {
+          $0.accessibilityRole?() == NSAccessibility.Role(rawValue: "AXHeading")
+        }
+        .compactMap { element in
+          let value: Any? = element.accessibilityValue?()
+          return [element.accessibilityLabel?(), value as? String]
+            .compactMap { $0 }.first { !$0.isEmpty }
+        })
+    }
+    try await host.press("Toggle comparison inspector")
+    try await host.settle(
+      until: { headings().isSuperset(of: ["Appearance", "Typography"]) },
+      describing: "\(headings())")
+    try await host.press("Match…")
+    try await host.settle(until: { headings().contains("Match") }, describing: "\(headings())")
+  }
+
   @Test func canvasDescribesOnlyInstalledFontsAndReportsMissingCharacters() throws {
     let font = FontConfiguration("HelveticaNeue")
     let missing = FontConfiguration("TypefaceOff-Not-Installed")

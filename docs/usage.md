@@ -60,10 +60,12 @@ Undoing a font edit keeps the current character in view.
   dismiss the search.
 - In glyph view, use the mouse wheel, pinch gesture, or zoom buttons to magnify
   the overlay from 100% to 800% without changing font settings. Zoom follows the
-  pointer for wheel and pinch gestures. Drag or scroll with two fingers to pan
-  when zoomed; click the percentage to reset to 100%. Zoom and pan stay fixed
-  while navigating characters. Glyph outlines and their shared-ink intersection
-  render as cached vectors; bitmap fonts use raster rendering.
+  pointer for wheel and pinch gestures. Drag, scroll with two fingers, or press
+  Option with an arrow key to pan when zoomed; the keys act while the overlay
+  has keyboard focus, which clicking it gives. Click the percentage to reset to
+  100%. Zoom and pan stay fixed while navigating characters. Glyph outlines and
+  their shared-ink intersection render as cached vectors; bitmap fonts use
+  raster rendering.
 - Both individual glyphs stand over the metrics table on the left, with the
   enlarged overlay on the right. The overlay shows A-only ink in red, B-only ink
   in blue, and shared ink in black. Baseline, x-height, and vertical advance
@@ -120,7 +122,9 @@ The **Edit** menu’s Find Character (⌘F) searches for a character to inspect.
 **View** menu switches among Text (⌘1), Glyph (⌘2) and Languages (⌘3), shows the
 comparison inspector (⌃⌘I), and toggles Shape (⇧⌘1), Spacing (⇧⌘2) and Frequency
 (⇧⌘F). The **Comparison** menu focuses Font A (⌥⌘1) or Font B (⌥⌘2) and offers
-Match (⇧⌘M), Swap Fonts (⌥⌘S), and Edit Sample Text (⇧⌘E).
+Match (⇧⌘M), Swap Fonts (⌥⌘S), and Edit Sample Text (⇧⌘E). With the glyph
+overlay focused, ← and → step through characters, and ⌥← ⌥→ ⌥↑ ⌥↓ pan a zoomed
+overlay.
 
 ## Reading samples
 

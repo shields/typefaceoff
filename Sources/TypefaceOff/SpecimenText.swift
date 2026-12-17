@@ -645,6 +645,38 @@ final class SpecimenNSTextView: NSTextView, NSViewToolTipOwner,
     return highlightKinds[span.glyph].map { "\(name) · \($0)" } ?? name
   }
 
+  /// The selected part of the sample, without the warning lines and with each unavailable
+  /// character in place of its `[U+XXXX]` placeholder.
+  func selectedSourceText() -> NSAttributedString {
+    let displayed = attributedString()
+    let source = NSMutableAttributedString()
+    for selected in selectedRanges {
+      let range = NSIntersectionRange(selected.rangeValue, bodyRange)
+      guard range.length > 0 else { continue }
+      if source.length > 0 { source.append(NSAttributedString(string: "\n")) }
+      let piece = NSMutableAttributedString(
+        attributedString: displayed.attributedSubstring(from: range))
+      for span in spans(intersecting: range).reversed() where !span.supported {
+        let placeholder = NSIntersectionRange(span.range, range)
+        piece.replaceCharacters(
+          in: NSRange(
+            location: placeholder.location - range.location, length: placeholder.length),
+          with: span.glyph)
+      }
+      source.append(piece)
+    }
+    return source
+  }
+
+  override func writeSelection(to pboard: NSPasteboard, types: [NSPasteboard.PasteboardType])
+    -> Bool
+  {
+    let source = selectedSourceText()
+    guard source.length > 0 else { return false }
+    pboard.clearContents()
+    return pboard.writeObjects([source])
+  }
+
   override func mouseDown(with event: NSEvent) {
     if let span = span(at: convert(event.locationInWindow, from: nil)) {
       select(span.glyph)

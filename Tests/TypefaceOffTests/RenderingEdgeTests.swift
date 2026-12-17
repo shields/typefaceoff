@@ -109,6 +109,41 @@ import TypefaceCore
     #expect(selected == last)
   }
 
+  @Test func copyingASpecimenSelectionWritesTheSampleText() throws {
+    let text = "a 🦄\n👩‍🚀 b"
+    let content = SpecimenText.makeContent(config: .init("HelveticaNeue"), text: text)
+    let specimen = SpecimenNSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+    specimen.isRichText = true
+    specimen.textStorage?.setAttributedString(content.text)
+    specimen.spans = content.spans
+    specimen.bodyRange = content.bodyRange
+    #expect(
+      specimen.string
+        == "⚠︎ 2 unavailable characters\na [U+1F984]\n[U+1F469 U+200D U+1F680] b")
+    let pasteboard = NSPasteboard.withUniqueName()
+    defer { pasteboard.releaseGlobally() }
+
+    specimen.setSelectedRange(NSRange(location: 0, length: content.text.length))
+    #expect(specimen.writeSelection(to: pasteboard, types: [.string, .rtf]))
+    #expect(pasteboard.string(forType: .string) == text)
+    let rtf = try #require(pasteboard.data(forType: .rtf))
+    let rich = try #require(NSAttributedString(rtf: rtf, documentAttributes: nil))
+    #expect(rich.string == text)
+
+    let unicorn = try #require(content.spans.first { $0.glyph == "🦄" })
+    specimen.setSelectedRanges(
+      [
+        NSValue(range: NSRange(location: content.bodyRange.location, length: 1)),
+        NSValue(range: NSRange(location: unicorn.range.location + 1, length: 3)),
+      ], affinity: .downstream, stillSelecting: false)
+    #expect(specimen.writeSelection(to: pasteboard, types: [.string]))
+    #expect(pasteboard.string(forType: .string) == "a\n🦄")
+
+    specimen.setSelectedRange(NSRange(location: 0, length: content.bodyRange.location))
+    #expect(!specimen.writeSelection(to: pasteboard, types: [.string]))
+    #expect(pasteboard.string(forType: .string) == "a\n🦄")
+  }
+
   @Test func previewsWithoutSelectionHandlersRemainReadOnly() async throws {
     let content = SpecimenText(config: .init("HelveticaNeue"), text: "a")
     content.select("a")

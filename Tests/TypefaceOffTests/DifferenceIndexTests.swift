@@ -59,7 +59,11 @@ import TypefaceCore
     let label = "Inspect \(unicodeDescription(first.glyph))"
     let element = try #require(try await host.element(label) as? NSObject)
     let value = element.perform(NSSelectorFromString("accessibilityValue"))?.takeUnretainedValue()
-    #expect(value as? String == "1 of 58")
+    let scores = String(
+      format: "Shape %.1f%%, Spacing %.3f em, Frequency %.2g%%", first.shape * 100, first.spacing,
+      try #require(first.frequency) * 100)
+    #expect(
+      value as? String == "1 of 58, \(scores), " + String(format: "weight %.2f", first.weight))
     try await host.press(label)
     #expect(selected == first.glyph)
     model.updatePresentation {
@@ -73,6 +77,9 @@ import TypefaceCore
     try await host.press("Frequency")
     #expect(!model.comparison.shape && model.comparison.spacing && !model.comparison.frequency)
     try await host.settle()
+    let unweighted = try #require(try await host.element(label) as? NSObject)
+      .perform(NSSelectorFromString("accessibilityValue"))?.takeUnretainedValue()
+    #expect((unweighted as? String)?.hasSuffix(", \(scores)") == true)
     try await host.press("Frequency")
     #expect(model.comparison.frequency)
   }

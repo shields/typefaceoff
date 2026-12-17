@@ -140,7 +140,11 @@ struct DifferenceIndex: View {
               }.contentShape(Rectangle())
           }.buttonStyle(.plain).focusable(false).id(item.id)
             .accessibilityLabel("Inspect \(unicodeDescription(item.difference.glyph))")
-            .accessibilityValue("\(index + 1) of \(items.count)")
+            .accessibilityValue(
+              "\(index + 1) of \(items.count), "
+                + scores(item.difference).replacingOccurrences(of: "\n", with: ", ")
+                .replacingOccurrences(of: " · ", with: ", ")
+            )
             .accessibilityAddTraits(
               comparison.mode == .glyph && comparison.selectedScalars == item.id
                 ? .isSelected : []
@@ -165,11 +169,15 @@ struct DifferenceIndex: View {
   }
 
   private func help(_ item: GlyphDifference) -> String {
+    unicodeDescription(item.glyph).replacingOccurrences(of: " · ", with: "\n") + "\n"
+      + scores(item)
+  }
+
+  private func scores(_ item: GlyphDifference) -> String {
     let frequency =
       item.frequency.map { String(format: "Frequency %.2g%%", $0 * 100) }
       ?? String(format: "Frequency below %.2g%%", CharacterFrequency.floor * 100)
-    return unicodeDescription(item.glyph).replacingOccurrences(of: " · ", with: "\n")
-      + String(format: "\nShape %.1f%%\nSpacing %.3f em\n", item.shape * 100, item.spacing)
+    return String(format: "Shape %.1f%%\nSpacing %.3f em\n", item.shape * 100, item.spacing)
       + frequency + (comparison.frequency ? String(format: " · weight %.2f", item.weight) : "")
   }
 }

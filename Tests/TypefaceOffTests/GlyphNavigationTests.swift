@@ -20,8 +20,7 @@ import TypefaceCore
 @testable import TypefaceOff
 
 @Suite @MainActor struct GlyphNavigationTests {
-  @Test func focusFeedbackFollowsTheCanvasAndWindow() async throws {
-    var focused = false
+  @Test func canvasTakesAndGivesUpKeyboardFocus() async throws {
     var comparison = Comparison(b: nil)
     comparison.mode = .glyph
     let window = GlyphFocusTestWindow(
@@ -34,8 +33,7 @@ import TypefaceCore
         TextField("Focus probe", text: .constant(""))
         GlyphComparisonView(
           comparison: comparison, focusRequest: UUID(), searching: .constant(false),
-          select: { _ in }, navigate: { _ in },
-          showText: {}, focusChanged: { focused = $0 })
+          select: { _ in }, navigate: { _ in }, showText: {})
       })
     window.contentView = view
     window.orderFront(nil)
@@ -45,27 +43,14 @@ import TypefaceCore
     }
     let canvas = try #require(descendant(GlyphDrawingView.self, in: view))
     canvas.requestFocus(UUID())
-    try await waitUntil { focused && canvas.hasKeyboardFocus }
-    #expect(canvas.hasKeyboardFocus)
-    #expect(focused)
+    try await waitUntil { window.firstResponder === canvas }
     let bitmap = try #require(canvas.bitmapImageRepForCachingDisplay(in: canvas.bounds))
     canvas.cacheDisplay(in: canvas.bounds, to: bitmap)
     let field = try #require(textFields(in: view).first { $0.placeholderString == "Focus probe" })
     window.makeFirstResponder(field)
-    try await waitUntil { !focused && !canvas.hasKeyboardFocus }
-    #expect(!canvas.hasKeyboardFocus)
-    #expect(!focused)
+    try await waitUntil { window.firstResponder !== canvas }
     canvas.requestFocus(UUID())
-    try await waitUntil { focused }
-    #expect(focused)
-    window.setKey(false)
-    try await waitUntil { !focused && !canvas.hasKeyboardFocus }
-    #expect(!focused)
-    #expect(!canvas.hasKeyboardFocus)
-    window.setKey(true)
-    try await waitUntil { focused && canvas.hasKeyboardFocus }
-    #expect(focused)
-    #expect(canvas.hasKeyboardFocus)
+    try await waitUntil { window.firstResponder === canvas }
   }
 
   @Test(arguments: [true, false])
@@ -196,21 +181,13 @@ import TypefaceCore
 
 }
 
-/// Exercise key-window notifications even when the test runner cannot take foreground focus.
+/// Draws focus as the key window does even when the test runner cannot take foreground focus.
 @MainActor private final class GlyphFocusTestWindow: NSWindow {
-  private var key = true
-  override var isKeyWindow: Bool { key }
+  override var isKeyWindow: Bool { true }
 
   override func fieldEditor(_ createFlag: Bool, for object: Any?) -> NSText? {
     let editor = super.fieldEditor(createFlag, for: object)
     (editor as? NSTextView)?.enabledTextCheckingTypes = 0
     return editor
-  }
-
-  func setKey(_ value: Bool) {
-    key = value
-    NotificationCenter.default.post(
-      name: value ? NSWindow.didBecomeKeyNotification : NSWindow.didResignKeyNotification,
-      object: self)
   }
 }

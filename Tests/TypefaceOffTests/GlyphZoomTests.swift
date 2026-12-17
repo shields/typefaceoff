@@ -45,6 +45,24 @@ import TypefaceCore
     #expect(scroll.canvas.frame.size != frame.size)
   }
 
+  @Test func focusRingStaysOnTheViewportWhileTheCanvasHasKeyboardFocus() throws {
+    let scroll = makeScroll()
+    let window = FocusTestWindow(content: scroll)
+    defer { window.close() }
+    scroll.layoutSubtreeIfNeeded()
+    #expect(focusRingAlpha(of: scroll.annotations) == 0)
+    #expect(window.makeFirstResponder(scroll.canvas))
+    #expect(focusRingAlpha(of: scroll.annotations) > 0.3)
+    scroll.setZoom(4)
+    scroll.pan(by: NSSize(width: 120, height: 80))
+    #expect(focusRingAlpha(of: scroll.annotations) > 0.3)
+    window.key = false
+    #expect(focusRingAlpha(of: scroll.annotations) == 0)
+    window.key = true
+    #expect(window.makeFirstResponder(nil))
+    #expect(focusRingAlpha(of: scroll.annotations) == 0)
+  }
+
   @Test func mouseWheelZoomsWhilePreciseScrollingPansBothAxes() throws {
     let scroll = makeScroll()
     var reportedZoom = 1.0

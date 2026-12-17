@@ -20,7 +20,6 @@ final class GlyphDrawingView: NSView {
   var differentiateWithoutColor = false
   var navigate: (Int) -> Void = { _ in }
   var showText: () -> Void = {}
-  var focusChanged: (Bool) -> Void = { _ in }
   private var focusRequest: UUID?
   private var comparison = Comparison()
   private var renderGeneration: UInt64 = 0
@@ -45,20 +44,14 @@ final class GlyphDrawingView: NSView {
 
   override var acceptsFirstResponder: Bool { true }
 
-  var hasKeyboardFocus: Bool {
-    window?.isKeyWindow == true && window?.firstResponder === self
-  }
-
   override func becomeFirstResponder() -> Bool {
-    let accepted = super.becomeFirstResponder()
-    updateFocusState()
-    return accepted
+    defer { focusChanged() }
+    return super.becomeFirstResponder()
   }
 
   override func resignFirstResponder() -> Bool {
-    let accepted = super.resignFirstResponder()
-    updateFocusState()
-    return accepted
+    defer { focusChanged() }
+    return super.resignFirstResponder()
   }
 
   func requestFocus(_ request: UUID) {
@@ -73,22 +66,16 @@ final class GlyphDrawingView: NSView {
     if let window {
       for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
         NotificationCenter.default.addObserver(
-          self, selector: #selector(updateFocusState), name: name, object: window)
+          self, selector: #selector(focusChanged), name: name, object: window)
       }
     }
     if focusRequest != nil { window?.makeFirstResponder(self) }
-    updateFocusState()
   }
 
   deinit { NotificationCenter.default.removeObserver(self) }
 
-  @objc private func updateFocusState() {
-    // First-responder callbacks run before the window finishes changing responders.
-    // Defer the SwiftUI state update until both AppKit and view updates finish.
-    Task { @MainActor [weak self] in
-      guard let self else { return }
-      focusChanged(hasKeyboardFocus)
-    }
+  @objc private func focusChanged() {
+    (enclosingScrollView as? GlyphScrollView)?.annotations.needsDisplay = true
   }
 
   override func mouseDown(with event: NSEvent) {

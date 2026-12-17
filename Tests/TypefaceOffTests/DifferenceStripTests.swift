@@ -46,6 +46,26 @@ import Testing
     #expect(scroll.contentView.bounds.minX == 0)
   }
 
+  @Test func focusRingIsDrawnInsideTheStripWhileItHasKeyboardFocus() throws {
+    let scroll = DifferenceStripView()
+    scroll.frame = NSRect(x: 0, y: 0, width: 480, height: 76)
+    let window = FocusTestWindow(content: scroll)
+    defer { window.close() }
+    scroll.layoutSubtreeIfNeeded()
+    let ring = try #require(scroll.subviews.last as? DifferenceStripFocusRing)
+    #expect(ring.frame == scroll.bounds && scroll.focusRingType == .none)
+    #expect(ring.hitTest(NSPoint(x: 240, y: 38)) == nil && !ring.isAccessibilityElement())
+    #expect(DifferenceStripFocusRing(coder: NSCoder()) == nil)
+    #expect(focusRingAlpha(of: ring) == 0)
+    #expect(window.makeFirstResponder(scroll))
+    #expect(scroll.hasKeyboardFocus && focusRingAlpha(of: ring) > 0.3)
+    window.key = false
+    #expect(focusRingAlpha(of: ring) == 0)
+    window.key = true
+    #expect(window.makeFirstResponder(nil))
+    #expect(focusRingAlpha(of: ring) == 0)
+  }
+
   @Test func arrowsNavigateFromOneFocusableStripAndSelectionFollows() async throws {
     var directions: [Int] = []
     let host = WorkbenchTestHost(
@@ -57,6 +77,7 @@ import Testing
     let scroll = try #require(host.subviews.compactMap { $0 as? DifferenceStripView }.first)
     #expect(scroll.acceptsFirstResponder)
     #expect(host.window.makeFirstResponder(scroll))
+    #expect(host.window.firstResponder === scroll)
     for (code, characters) in [(123, "\u{F702}"), (124, "\u{F703}"), (53, "\u{1b}")] {
       let event = try #require(
         NSEvent.keyEvent(

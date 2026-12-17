@@ -52,18 +52,45 @@ final class DifferenceStripView: NSScrollView {
   static let fadeWidth: CGFloat = 72
   var navigate: (Int) -> Void = { _ in }
   private var selection: Int?
+  private let focusRing = DifferenceStripFocusRing()
 
   convenience init() {
     self.init(frame: .zero)
     drawsBackground = false
     borderType = .noBorder
+    focusRingType = .none
     horizontalScrollElasticity = .none
     verticalScrollElasticity = .none
     setAccessibilityLabel("Differences")
     setAccessibilityIdentifier("Differences strip scroll area")
+    addSubview(focusRing)
   }
 
   override var acceptsFirstResponder: Bool { true }
+
+  // NSScrollView refuses first responder; the strip takes it so Tab and the arrows reach it.
+  override func becomeFirstResponder() -> Bool {
+    focusRing.needsDisplay = true
+    return true
+  }
+
+  override func resignFirstResponder() -> Bool {
+    focusRing.needsDisplay = true
+    return super.resignFirstResponder()
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+      NotificationCenter.default.removeObserver(self, name: name, object: nil)
+      if let window {
+        NotificationCenter.default.addObserver(
+          self, selector: #selector(keyWindowChanged), name: name, object: window)
+      }
+    }
+  }
+
+  @objc private func keyWindowChanged() { focusRing.needsDisplay = true }
 
   override func keyDown(with event: NSEvent) {
     switch event.keyCode {
@@ -91,6 +118,7 @@ final class DifferenceStripView: NSScrollView {
 
   override func tile() {
     super.tile()
+    focusRing.frame = bounds
     revealSelection()
   }
 
@@ -99,5 +127,20 @@ final class DifferenceStripView: NSScrollView {
       documentView?.scrollToVisible(
         NSRect(x: CGFloat(selection * 48), y: 0, width: 48 + Self.fadeWidth, height: 76))
     }
+  }
+}
+
+final class DifferenceStripFocusRing: NSView {
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    setAccessibilityElement(false)
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  override func draw(_ dirtyRect: NSRect) {
+    if superview!.hasKeyboardFocus { drawFocusRing(inside: bounds) }
   }
 }

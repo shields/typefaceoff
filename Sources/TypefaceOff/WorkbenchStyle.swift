@@ -49,3 +49,16 @@ enum WorkbenchStyle {
     }
   }
 }
+
+extension NSView {
+  var hasKeyboardFocus: Bool { window?.isKeyWindow == true && window?.firstResponder === self }
+
+  /// Draws the system focus ring just inside `rect`, for a view whose ring AppKit does not draw
+  /// or an ancestor would clip.
+  func drawFocusRing(inside rect: NSRect) {
+    NSGraphicsContext.saveGraphicsState()
+    NSFocusRingPlacement.only.set()
+    NSBezierPath(roundedRect: rect.insetBy(dx: 3, dy: 3), xRadius: 4, yRadius: 4).fill()
+    NSGraphicsContext.restoreGraphicsState()
+  }
+}

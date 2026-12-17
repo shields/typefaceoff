@@ -380,12 +380,12 @@ import TypefaceCore
     }
     let canvas = try #require(descendants(host).compactMap { $0 as? GlyphDrawingView }.first)
     canvas.requestFocus(UUID())
-    try await waitUntil { canvas.hasKeyboardFocus }
+    try await waitUntil { canvas.window?.firstResponder === canvas }
     try await Task.sleep(for: .milliseconds(300))
     host.layoutSubtreeIfNeeded()
     #expect(model.comparison.mode == .glyph)
     #expect(model.comparison.selectedGlyph == first.glyph)
-    #expect(canvas.hasKeyboardFocus)
+    #expect(canvas.window?.firstResponder === canvas)
   }
 
   @Test func invalidOverlayDimensionsLeaveTheDestinationUntouched() throws {

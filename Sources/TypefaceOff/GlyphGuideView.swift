@@ -73,5 +73,6 @@ final class GlyphGuideView: NSView {
       context, from: CGPoint(x: 0, y: baseline), to: CGPoint(x: bounds.width, y: baseline),
       ink: true)
     GlyphRendering.label("baseline", at: CGPoint(x: 0, y: baseline + 3), width: 80)
+    if canvas.hasKeyboardFocus { drawFocusRing(inside: bounds) }
   }
 }

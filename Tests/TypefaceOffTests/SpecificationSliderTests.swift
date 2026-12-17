@@ -88,6 +88,11 @@ import TypefaceCore
     #expect(model.comparison.a.size > 40)
     host.window.undoManager?.undo()
     #expect(model.comparison.a.size == 22 && model.comparison.b?.size == 22)
+    let position = slider.doubleValue
+    for (units, vertical, horizontal) in wheels {
+      slider.scrollWheel(with: try wheelEvent(units, vertical: vertical, horizontal: horizontal))
+    }
+    #expect(model.comparison.a.size == 22 && slider.doubleValue == position)
     host.setContent(
       ComparisonInspector(model: model, state: model.inspector).preferredColorScheme(.light)
         .disabled(true))
@@ -95,6 +100,74 @@ import TypefaceCore
     #expect(!slider.isEnabled)
     #expect(
       host.subviews.compactMap { $0 as? SpecificationFieldView }.allSatisfy { !$0.field.isEnabled })
+  }
+
+  @Test func scrollWheelLeavesTheValueAndReachesTheEnclosingView() throws {
+    let slider = SpecificationSliderView()
+    slider.frame = NSRect(x: 0, y: 0, width: 100, height: 24)
+    slider.doubleValue = 0.5
+    var values: [Double] = []
+    slider.change = { values.append($0) }
+    let enclosing = WheelRecorder(frame: NSRect(x: 0, y: 0, width: 200, height: 50))
+    enclosing.addSubview(slider)
+    for (units, vertical, horizontal) in wheels {
+      slider.scrollWheel(with: try wheelEvent(units, vertical: vertical, horizontal: horizontal))
+    }
+    #expect(values.isEmpty && slider.doubleValue == 0.5)
+    #expect(enclosing.wheels == wheels.count)
+  }
+
+  @Test func disabledAndAutomaticSlidersDrawNoFilledTrackAndAHairlineKnob() throws {
+    let cell = SpecificationSliderCell()
+    cell.minValue = 0
+    cell.maxValue = 1
+    cell.doubleValue = 0.5
+    let live = try shades(cell)
+    cell.isEnabled = false
+    let disabled = try shades(cell)
+    cell.isEnabled = true
+    cell.automatic = true
+    let automatic = try shades(cell)
+    #expect(live.filled < live.empty - 0.2 && live.knob < live.empty - 0.1)
+    for muted in [disabled, automatic] {
+      #expect(abs(muted.filled - muted.empty) < 0.01 && abs(muted.knob - muted.empty) < 0.05)
+    }
+  }
+
+  private let wheels: [(CGScrollEventUnit, Int32, Int32)] = [
+    (.line, 3, 0), (.line, 0, -3), (.pixel, 30, 0), (.pixel, 0, 30),
+  ]
+
+  private func wheelEvent(_ units: CGScrollEventUnit, vertical: Int32, horizontal: Int32) throws
+    -> NSEvent
+  {
+    let event = try #require(
+      CGEvent(
+        scrollWheelEvent2Source: nil, units: units, wheelCount: 2, wheel1: vertical,
+        wheel2: horizontal, wheel3: 0))
+    return try #require(NSEvent(cgEvent: event))
+  }
+
+  /// The red component of the track under its filled half, of its empty half and of the knob's
+  /// outline, with the slider at its midpoint.
+  private func shades(_ cell: SpecificationSliderCell) throws -> (
+    filled: CGFloat, empty: CGFloat, knob: CGFloat
+  ) {
+    let image = try #require(
+      NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: 100, pixelsHigh: 24, bitsPerSample: 8,
+        samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+        bytesPerRow: 0, bitsPerPixel: 0))
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: image)
+    cell.drawBar(inside: NSRect(x: 0, y: 0, width: 100, height: 24), flipped: false)
+    cell.drawKnob(NSRect(x: 60, y: 0, width: 24, height: 24))
+    NSGraphicsContext.restoreGraphicsState()
+    return (
+      try #require(image.colorAt(x: 10, y: 12)).redComponent,
+      try #require(image.colorAt(x: 90, y: 12)).redComponent,
+      try #require(image.colorAt(x: 65, y: 12)).redComponent
+    )
   }
 
   private func mouseEvent(_ type: NSEvent.EventType, fraction: Double, slider: NSSlider) throws
@@ -109,4 +182,9 @@ import TypefaceCore
         windowNumber: slider.window!.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
         pressure: 1))
   }
+}
+
+@MainActor private final class WheelRecorder: NSView {
+  var wheels = 0
+  override func scrollWheel(with event: NSEvent) { wheels += 1 }
 }

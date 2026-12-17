@@ -47,11 +47,11 @@ struct SpecificationField: NSViewRepresentable {
 }
 
 final class SpecificationFieldView: NSView, NSTextFieldDelegate {
-  let field = NSTextField()
+  let field: NSTextField = SpecificationNumberField()
   let unitLabel = NSTextField(labelWithString: "")
   let stepper = NSStepper()
   private var tracking: NSTrackingArea?
-  private(set) var editing = false
+  private(set) var focused = false
   private(set) var hovering = false
   private var hasDraft = false
   private var value = 0.0
@@ -109,11 +109,19 @@ final class SpecificationFieldView: NSView, NSTextFieldDelegate {
     self.locale = locale
     self.commit = commit
     field.isEnabled = enabled
+    // Disabling a field aborts its edit without sending controlTextDidEndEditing.
+    if !enabled {
+      focused = false
+      hasDraft = false
+    }
     field.font = .monospacedDigitSystemFont(ofSize: 13, weight: emphasized ? .semibold : .regular)
     field.setAccessibilityLabel(label)
     field.setAccessibilityIdentifier(identifier)
-    field.setAccessibilityHelp(
-      "\(rules.range.lowerBound)–\(rules.range.upperBound) \(unit). Option-Return sets both fonts.")
+    let ends = rules.rangeLabels(locale: locale)
+    let help =
+      "\(ends[0])–\(ends[1])\(unit.isEmpty ? "" : " \(unit)"). Option-Return sets both fonts."
+    field.setAccessibilityHelp(help)
+    toolTip = help
     stepper.setAccessibilityLabel("Step \(label)")
     stepper.setAccessibilityIdentifier("\(identifier) stepper")
     stepper.isEnabled = enabled
@@ -127,6 +135,17 @@ final class SpecificationFieldView: NSView, NSTextFieldDelegate {
     field.frame = NSRect(x: 3, y: 3, width: numberWidth + 6, height: 18)
     unitLabel.frame = NSRect(x: numberWidth + 10, y: 3, width: 34, height: 18)
     stepper.frame = NSRect(x: bounds.maxX - 17, y: 1, width: 15, height: 22)
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+      NotificationCenter.default.removeObserver(self, name: name, object: nil)
+      if let window {
+        NotificationCenter.default.addObserver(
+          self, selector: #selector(updateAppearance), name: name, object: window)
+      }
+    }
   }
 
   override func updateTrackingAreas() {
@@ -167,7 +186,7 @@ final class SpecificationFieldView: NSView, NSTextFieldDelegate {
       line.line(to: NSPoint(x: numberWidth + 6, y: 3))
       line.lineWidth = 1
       line.stroke()
-      if editing || hovering {
+      if (focused && window?.isKeyWindow == true) || hovering {
         NSGraphicsContext.saveGraphicsState()
         NSFocusRingPlacement.only.set()
         NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 4, yRadius: 4).fill()
@@ -176,15 +195,15 @@ final class SpecificationFieldView: NSView, NSTextFieldDelegate {
     }
   }
 
-  func controlTextDidBeginEditing(_ notification: Notification) {
-    editing = true
+  func fieldBecameFirstResponder(_ became: Bool) {
+    focused = became
     updateAppearance()
   }
 
   func controlTextDidChange(_ notification: Notification) { hasDraft = true }
 
   func controlTextDidEndEditing(_ notification: Notification) {
-    editing = false
+    focused = false
     if hasDraft { submit(both: false) }
     updateAppearance()
   }
@@ -266,11 +285,28 @@ final class SpecificationFieldView: NSView, NSTextFieldDelegate {
       "\(automatic ? "automatic, " : "")\(field.stringValue) \(units)")
   }
 
-  private func updateAppearance() {
+  @objc private func updateAppearance() {
     unitLabel.stringValue = automatic && showsAutomaticLabel ? "auto" : unit
     field.textColor = NSColor(automatic ? WorkbenchStyle.secondaryInk : WorkbenchStyle.ink)
-    stepper.isHidden = !field.isEnabled || !(editing || hovering)
+    stepper.isHidden = !field.isEnabled || !(focused || hovering)
     needsDisplay = true
+  }
+}
+
+extension SpecificationValue {
+  func rangeLabels(locale: Locale) -> [String] {
+    let ends = [range.lowerBound, range.upperBound]
+    let precision = SpecificationNumber.precision(ends)
+    return ends.map { SpecificationNumber.format($0, precision: precision, locale: locale) }
+  }
+}
+
+private final class SpecificationNumberField: NSTextField {
+  // AppKit sends controlTextDidBeginEditing on the first change to the text, not on focus.
+  override func becomeFirstResponder() -> Bool {
+    let became = super.becomeFirstResponder()
+    (superview as! SpecificationFieldView).fieldBecameFirstResponder(became)
+    return became
   }
 }
 

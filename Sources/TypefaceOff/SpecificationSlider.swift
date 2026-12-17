@@ -113,12 +113,13 @@ final class SpecificationSliderView: NSSlider {
 
 final class SpecificationSliderCell: NSSliderCell {
   var automatic = false
+  private var muted: Bool { automatic || !isEnabled }
 
   override func drawBar(inside rect: NSRect, flipped: Bool) {
     let track = NSRect(x: rect.minX, y: rect.midY - 1.5, width: rect.width, height: 3)
     NSColor(WorkbenchStyle.hairline).setFill()
     NSBezierPath(roundedRect: track, xRadius: 1.5, yRadius: 1.5).fill()
-    if !automatic {
+    if !muted {
       var filled = track
       filled.size.width *= doubleValue
       NSColor(WorkbenchStyle.secondaryInk).setFill()
@@ -131,7 +132,7 @@ final class SpecificationSliderCell: NSSliderCell {
     let knob = NSBezierPath(ovalIn: rect)
     NSColor(WorkbenchStyle.paper).setFill()
     knob.fill()
-    NSColor(automatic ? WorkbenchStyle.hairline : WorkbenchStyle.track).setStroke()
+    NSColor(muted ? WorkbenchStyle.hairline : WorkbenchStyle.track).setStroke()
     knob.lineWidth = 1
     knob.stroke()
   }

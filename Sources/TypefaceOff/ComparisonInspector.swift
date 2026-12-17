@@ -172,45 +172,55 @@ struct ComparisonInspector: View {
       configs.map { setting.value(in: $0) },
       computed: setting == .leading && configs.contains { $0.leading == nil })
     let unit = setting == .tracking ? "em" : setting == .size || setting == .leading ? "pt" : ""
-    return HStack(spacing: 6) {
-      letter(side).frame(width: 14)
-      SpecificationSlider(
-        setting: setting, rules: rules, value: setting.value(in: config),
-        automatic: setting == .leading && config.leading == nil,
-        identifier: "\(side.fontName) \(title(setting))",
-        change: { _ = apply(.number($0), setting: setting, side: side, both: false) },
-        editing: { editing in
-          if editing {
-            model.beginContinuousEdit("Adjust \(title(setting).lowercased())")
-          } else {
-            model.endContinuousEdit(undoManager: undoManager)
-          }
-        })
-      SpecificationField(
-        label: "\(side.fontName) inspector \(title(setting).lowercased())",
-        identifier: "\(side.fontName) Inspector \(title(setting)) field",
-        value: setting.value(in: config), precision: precision, unit: unit,
-        automatic: setting == .leading && config.leading == nil, rules: rules, numberWidth: 52,
-        showsAutomaticLabel: false,
-        commit: { apply($0, setting: setting, side: side, both: $1) }
-      ).frame(width: 82, height: 24)
-      if setting == .leading {
-        Toggle(
-          "Auto",
-          isOn: Binding(
-            get: { config.leading == nil },
-            set: { automatic in
-              _ = apply(
-                automatic ? .automatic : .number(FontRenderer.automaticLeading(config)),
-                setting: setting, side: side, both: false)
-            })
-        ).toggleStyle(.checkbox).controlSize(.small).font(.system(size: 11)).fixedSize()
-          .frame(width: 50, alignment: .leading)
-          .accessibilityIdentifier("\(side.fontName) Auto leading")
-      } else {
-        Color.clear.frame(width: 50, height: 1)
-      }
-    }.frame(height: 24)
+    let ends = rules.rangeLabels(locale: locale)
+    return VStack(spacing: -4) {
+      HStack(spacing: 6) {
+        letter(side).frame(width: 14)
+        SpecificationSlider(
+          setting: setting, rules: rules, value: setting.value(in: config),
+          automatic: setting == .leading && config.leading == nil,
+          identifier: "\(side.fontName) \(title(setting))",
+          change: { _ = apply(.number($0), setting: setting, side: side, both: false) },
+          editing: { editing in
+            if editing {
+              model.beginContinuousEdit("Adjust \(title(setting).lowercased())")
+            } else {
+              model.endContinuousEdit(undoManager: undoManager)
+            }
+          })
+        SpecificationField(
+          label: "\(side.fontName) inspector \(title(setting).lowercased())",
+          identifier: "\(side.fontName) Inspector \(title(setting)) field",
+          value: setting.value(in: config), precision: precision, unit: unit,
+          automatic: setting == .leading && config.leading == nil, rules: rules, numberWidth: 52,
+          showsAutomaticLabel: false,
+          commit: { apply($0, setting: setting, side: side, both: $1) }
+        ).frame(width: 82, height: 24)
+        if setting == .leading {
+          Toggle(
+            "Auto",
+            isOn: Binding(
+              get: { config.leading == nil },
+              set: { automatic in
+                _ = apply(
+                  automatic ? .automatic : .number(FontRenderer.automaticLeading(config)),
+                  setting: setting, side: side, both: false)
+              })
+          ).toggleStyle(.checkbox).controlSize(.small).font(.system(size: 11)).fixedSize()
+            .frame(width: 50, alignment: .leading)
+            .accessibilityIdentifier("\(side.fontName) Auto leading")
+        } else {
+          Color.clear.frame(width: 50, height: 1)
+        }
+      }.frame(height: 24)
+      HStack(spacing: 0) {
+        Text(verbatim: ends[0])
+        Spacer(minLength: 0)
+        Text(verbatim: ends[1])
+      }.font(.system(size: 11)).monospacedDigit().foregroundStyle(WorkbenchStyle.secondaryInk)
+        .padding(.leading, 20).padding(.trailing, 144)
+        .accessibilityHidden(true).allowsHitTesting(false)
+    }
   }
 
   private func changed(_ setting: SpecificationSetting) -> Bool {

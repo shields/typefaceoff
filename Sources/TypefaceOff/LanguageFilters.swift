@@ -12,19 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import AppKit
 import SwiftUI
 import TypefaceCore
 
 struct LanguageFilters: View {
   @ObservedObject var browser: LanguageBrowserModel
   let comparing: Bool
-  @State private var threshold: String
-
-  init(browser: LanguageBrowserModel, comparing: Bool) {
-    self.browser = browser
-    self.comparing = comparing
-    _threshold = State(initialValue: SpeakerThreshold.format(browser.filter.minimumSpeakers))
-  }
 
   var body: some View {
     GeometryReader { geometry in
@@ -62,9 +56,6 @@ struct LanguageFilters: View {
     }
     .frame(height: 77)
     .font(.system(size: 13))
-    .onChange(of: browser.filter.minimumSpeakers) {
-      threshold = SpeakerThreshold.format(browser.filter.minimumSpeakers)
-    }
   }
 
   private var slider: some View {
@@ -100,19 +91,10 @@ struct LanguageFilters: View {
   }
 
   private var speakerField: some View {
-    TextField("Minimum speaker count", text: $threshold)
-      .textFieldStyle(.plain)
-      .monospacedDigit()
-      .overlay(alignment: .bottom) { WorkbenchStyle.fieldUnderline.frame(height: 1) }
-      .accessibilityLabel("Minimum language speakers")
-      .accessibilityIdentifier("Language speaker field")
-      .onSubmit {
-        if let value = SpeakerThreshold.parse(threshold) {
-          browser.filter.minimumSpeakers = min(value, browser.maximumSpeakers)
-        }
-        threshold = SpeakerThreshold.format(browser.filter.minimumSpeakers)
-      }
-      .help("Enter All or a count such as 100k or 8.3M; the catalog's largest count is the limit")
+    LanguageSpeakerField(
+      value: browser.filter.minimumSpeakers, maximum: browser.maximumSpeakers
+    ) { browser.filter.minimumSpeakers = $0 }
+    .overlay(alignment: .bottom) { WorkbenchStyle.fieldUnderline.frame(height: 1) }
   }
 
   private var coverage: some View {
@@ -140,4 +122,97 @@ struct LanguageFilters: View {
         .fixedSize()
     }.frame(height: 24)
   }
+}
+
+struct LanguageSpeakerField: NSViewRepresentable {
+  let value: Int
+  let maximum: Int
+  let commit: (Int) -> Void
+
+  func makeNSView(context: Context) -> LanguageSpeakerFieldView {
+    LanguageSpeakerFieldView(commit: commit)
+  }
+
+  func updateNSView(_ view: LanguageSpeakerFieldView, context: Context) {
+    view.configure(value: value, maximum: maximum, commit: commit)
+  }
+
+  func sizeThatFits(
+    _ proposal: ProposedViewSize, nsView: LanguageSpeakerFieldView, context: Context
+  ) -> CGSize? {
+    CGSize(
+      width: proposal.replacingUnspecifiedDimensions().width,
+      height: nsView.intrinsicContentSize.height)
+  }
+}
+
+final class LanguageSpeakerFieldView: NSTextField, NSTextFieldDelegate {
+  private var hasDraft = false
+  private var value = 0
+  private var maximum = 0
+  private var commit: (Int) -> Void
+
+  init(commit: @escaping (Int) -> Void) {
+    self.commit = commit
+    super.init(frame: .zero)
+    let help = "Enter All or a count such as 100k or 8.3M; the catalog's largest count is the limit"
+    usesSingleLineMode = true
+    isBordered = false
+    drawsBackground = false
+    focusRingType = .none
+    font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
+    placeholderString = "Minimum speaker count"
+    toolTip = help
+    setAccessibilityLabel("Minimum language speakers")
+    setAccessibilityIdentifier("Language speaker field")
+    setAccessibilityHelp(help)
+    delegate = self
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  func configure(value: Int, maximum: Int, commit: @escaping (Int) -> Void) {
+    if value != self.value { hasDraft = false }
+    self.value = value
+    self.maximum = maximum
+    self.commit = commit
+    if !hasDraft { restore() }
+  }
+
+  func controlTextDidChange(_ notification: Notification) { hasDraft = true }
+
+  func controlTextDidEndEditing(_ notification: Notification) {
+    if hasDraft { submit() }
+  }
+
+  func control(
+    _ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector
+  ) -> Bool {
+    guard !textView.hasMarkedText() else { return false }
+    switch commandSelector {
+    case #selector(NSResponder.insertNewline(_:)),
+      #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
+      submit()
+    case #selector(NSResponder.cancelOperation(_:)):
+      hasDraft = false
+      restore()
+      window?.makeFirstResponder(nil)
+    default: return false
+    }
+    return true
+  }
+
+  func submit() {
+    hasDraft = false
+    guard let entry = SpeakerThreshold.parse(stringValue) else {
+      NSSound.beep()
+      restore()
+      return
+    }
+    value = min(entry, maximum)
+    commit(value)
+    restore()
+  }
+
+  private func restore() { stringValue = SpeakerThreshold.format(value) }
 }

@@ -53,22 +53,29 @@ public enum SpecificationSetting: Hashable, Sendable {
     let other: Side = side == .a ? .b : .a
     let otherInstalled = comparison[other].map { FontRenderer.isAvailable($0) } == true
     let targets = both && otherInstalled ? [side, other] : [side]
-    let number: Double? = if case .number(let value) = entry { value } else { nil }
+    var numbers: [Side: Double] = [:]
     for target in targets {
-      guard let targetConfig = comparison[target], let rules = rules(for: targetConfig),
-        number.map({ $0.isFinite && rules.range.contains($0) }) ?? rules.allowsAutomatic
-      else { return false }
+      guard let targetConfig = comparison[target], let rules = rules(for: targetConfig) else {
+        return false
+      }
+      if case .number(let value) = entry {
+        guard let number = rules.accepting(value) else { return false }
+        numbers[target] = number
+      } else if !rules.allowsAutomatic {
+        return false
+      }
     }
     let locked = comparison.appearanceLocked
     comparison.appearanceLocked = locked && !both && otherInstalled
     for target in targets {
       switch self {
-      case .leading: comparison.setLeading(number, side: target)
-      case .size: comparison.set(.size, to: number!, side: target, catalog: catalog)
-      case .tracking: comparison.set(.tracking, to: number!, side: target, catalog: catalog)
+      case .leading: comparison.setLeading(numbers[target], side: target)
+      case .size: comparison.set(.size, to: numbers[target]!, side: target, catalog: catalog)
+      case .tracking:
+        comparison.set(.tracking, to: numbers[target]!, side: target, catalog: catalog)
       case .axis(let id):
         comparison.set(
-          id == tagNumber("wght") ? .weight : .axis(id), to: number!, side: target,
+          id == tagNumber("wght") ? .weight : .axis(id), to: numbers[target]!, side: target,
           catalog: catalog)
       }
     }

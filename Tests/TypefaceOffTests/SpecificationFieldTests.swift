@@ -260,18 +260,6 @@ import TypefaceCore
     view.cacheDisplay(in: view.bounds, to: image)
     return try #require(image.colorAt(x: 1, y: image.pixelsHigh / 2)).alphaComponent > 0
   }
-
-  @Test func rangeLabelsShareThePrecisionTheBoundsNeed() {
-    let locale = Locale(identifier: "en_US")
-    #expect(
-      SpecificationValue(range: 1...288, step: 1).rangeLabels(locale: locale) == ["1", "288"])
-    #expect(
-      SpecificationValue(range: -0.12...0.15, step: 0.001).rangeLabels(locale: locale)
-        == ["-0.12", "0.15"])
-    #expect(
-      SpecificationValue(range: 62.5...100, step: 1).rangeLabels(
-        locale: Locale(identifier: "de_DE")) == ["62,5", "100,0"])
-  }
 }
 
 @MainActor private final class MarkedSpecificationEditor: NSTextView {

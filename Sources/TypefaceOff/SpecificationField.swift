@@ -293,14 +293,6 @@ final class SpecificationFieldView: NSView, NSTextFieldDelegate {
   }
 }
 
-extension SpecificationValue {
-  func rangeLabels(locale: Locale) -> [String] {
-    let ends = [range.lowerBound, range.upperBound]
-    let precision = SpecificationNumber.precision(ends)
-    return ends.map { SpecificationNumber.format($0, precision: precision, locale: locale) }
-  }
-}
-
 private final class SpecificationNumberField: NSTextField {
   // AppKit sends controlTextDidBeginEditing on the first change to the text, not on focus.
   override func becomeFirstResponder() -> Bool {

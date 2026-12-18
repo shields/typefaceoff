@@ -118,6 +118,18 @@ import Testing
     #expect(state.a.tracking == 0 && state.b?.tracking == 0.01 && !state.appearanceLocked)
   }
 
+  @Test func eachFontTakesTheEndItsLabelStates() throws {
+    let name = try #require(catalog.preferredFace(in: "Skia")).id
+    var state = Comparison(a: .init(name), b: .init(name))
+    let weight = try #require(state.a.face.axes.first { $0.tag == "wght" })
+    let setting = SpecificationSetting.axis(weight.id)
+    let label = try #require(
+      Double(setting.rules(for: state.a)!.rangeLabels(locale: .init(identifier: "en_US"))[1]))
+    #expect(label != weight.maximum)
+    #expect(setting.apply(.number(label), to: &state, side: .a, both: true, catalog: catalog))
+    #expect(state.a.weight == weight.maximum && state.b?.weight == weight.maximum)
+  }
+
   @Test func axisEditsOnlyEqualizeAxesPresentInBothFonts() throws {
     let name = try #require(catalog.preferredFace(in: "Skia")).id
     var state = Comparison(a: .init(name), b: .init(name))

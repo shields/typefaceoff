@@ -95,6 +95,33 @@ import Testing
     #expect(leading.entry("289", locale: locale) == nil)
   }
 
+  @Test func rangeLabelsShareThePrecisionTheBoundsNeed() {
+    #expect(
+      SpecificationValue(range: 1...288, step: 1).rangeLabels(locale: locale) == ["1", "288"])
+    #expect(
+      SpecificationValue(range: -0.12...0.15, step: 0.001).rangeLabels(locale: locale)
+        == ["-0.12", "0.15"])
+    #expect(
+      SpecificationValue(range: 62.5...100, step: 1).rangeLabels(
+        locale: Locale(identifier: "de_DE")) == ["62,5", "100,0"])
+  }
+
+  @Test func entriesAcceptTheEndsTheLabelsStateAndStayInsideTheRange() {
+    let axis = SpecificationValue(range: -0.4799...3.1999, step: 1)
+    #expect(axis.rangeLabels(locale: locale) == ["-0.48", "3.20"])
+    #expect(axis.entry("3.2", locale: locale) == .number(3.1999))
+    #expect(axis.entry("-0.48", locale: locale) == .number(-0.4799))
+    #expect(axis.entry("1.5", locale: locale) == .number(1.5))
+    #expect(axis.entry("3.201", locale: locale) == nil)
+    #expect(axis.entry("-0.481", locale: locale) == nil)
+    let skiaWeight = SpecificationValue(range: 0.4799...3.1999, step: 1)
+    #expect(skiaWeight.rangeLabels(locale: locale) == ["0.48", "3.20"])
+    #expect(skiaWeight.entry("0.48", locale: locale) == .number(0.4799))
+    #expect(skiaWeight.entry("0.4799", locale: locale) == .number(0.4799))
+    #expect(skiaWeight.entry("0.481", locale: locale) == .number(0.481))
+    #expect(skiaWeight.entry("0.4798", locale: locale) == nil)
+  }
+
   @Test func keyboardSteppingUsesModifiersAndStopsAtTheRange() {
     let size = SpecificationValue(range: 10...144, step: 1)
     #expect(size.stepping(22, direction: 1) == 23)

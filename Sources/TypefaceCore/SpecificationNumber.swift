@@ -27,9 +27,13 @@ public enum SpecificationNumber {
     return 3
   }
 
-  public static func format(_ value: Double, precision: Int, locale: Locale = .current) -> String {
+  static func rounded(_ value: Double, precision: Int) -> Double {
     let scale = pow(10.0, Double(precision))
-    let rounded = (value * scale).rounded() / scale
+    return (value * scale).rounded() / scale
+  }
+
+  public static func format(_ value: Double, precision: Int, locale: Locale = .current) -> String {
+    let rounded = rounded(value, precision: precision)
     return (rounded == 0 ? 0 : rounded).formatted(
       .number.precision(.fractionLength(precision)).grouping(.never).locale(locale))
   }
@@ -73,10 +77,34 @@ public struct SpecificationValue: Equatable, Sendable {
     if allowsAutomatic && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       return .automatic
     }
-    guard let value = SpecificationNumber.parse(text, locale: locale), range.contains(value) else {
+    return SpecificationNumber.parse(text, locale: locale).flatMap(accepting).map(Entry.number)
+  }
+
+  /// The value that entering `value` sets, or nil if the range rejects it. Entering a label's value
+  /// sets its end, and a value between an end and a label beyond it is held at the end: Core Text
+  /// reports a font's axis ends truncated to four decimal places, so Skia's Weight is 0.4799 to
+  /// 3.1999, which its labels state as 0.48 and 3.20.
+  public func accepting(_ value: Double) -> Double? {
+    let ends = [range.lowerBound, range.upperBound].map {
+      SpecificationNumber.rounded($0, precision: rangePrecision)
+    }
+    guard (min(ends[0], range.lowerBound)...max(ends[1], range.upperBound)).contains(value) else {
       return nil
     }
-    return .number(value)
+    if value == ends[0] { return range.lowerBound }
+    if value == ends[1] { return range.upperBound }
+    return min(max(value, range.lowerBound), range.upperBound)
+  }
+
+  /// The range's ends as the help tag and the inspector slider state them.
+  public func rangeLabels(locale: Locale = .current) -> [String] {
+    [range.lowerBound, range.upperBound].map {
+      SpecificationNumber.format($0, precision: rangePrecision, locale: locale)
+    }
+  }
+
+  private var rangePrecision: Int {
+    SpecificationNumber.precision([range.lowerBound, range.upperBound])
   }
 
   public func stepping(_ value: Double, direction: Int, shift: Bool = false, option: Bool = false)

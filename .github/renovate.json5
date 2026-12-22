@@ -23,6 +23,14 @@
     {
       matchDatasources: ["npm"],
       matchUpdateTypes: ["minor", "patch", "pin", "digest"],
+      // The Bun packages keep the group that base.json5 gives them.
+      matchPackageNames: [
+        "!@oven/bun-darwin-aarch64",
+        "!@oven/bun-linux-aarch64",
+        "!@oven/bun-linux-x64",
+        "!@types/bun",
+        "!bun",
+      ],
       groupName: "JavaScript non-major dependencies",
     },
     {

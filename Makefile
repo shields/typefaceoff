@@ -12,6 +12,33 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+.DEFAULT_GOAL := project
+
+# package.json pins Bun as its platform builds. Recipes run this machine's as
+# $(BUN) because GNU Make 3.81, which macOS ships, finds a recipe's command on
+# the PATH it started with; the scripts that recipes run get the exported PATH.
+BUN_BUILD := bun-$(shell uname -sm | LC_ALL=C tr 'A-Z ' 'a-z-' | sed 's/arm64/aarch64/; s/x86_64/x64/')
+BUN := $(CURDIR)/node_modules/@oven/$(BUN_BUILD)/bin/bun
+BUN_VERSION := $(or $(shell sed -n 's/.*"@oven\/$(BUN_BUILD)":[[:space:]]*"\([^"]*\)".*/\1/p' package.json),none)
+export PATH := $(dir $(BUN)):$(PATH)
+
+# Every target that runs Bun depends on bun-install, which runs on every make:
+# bun install finds what is out of date and changes nothing otherwise. bun.lock
+# is a prerequisite because, with no lockfile, bun install --frozen-lockfile
+# installs whatever it resolves and succeeds. CI bootstraps from packageManager,
+# so it must equal the pinned version. The install runs the pinned build when it
+# is current and otherwise a Bun from outside node_modules, since the build it
+# replaces may be broken or too old to read bun.lock. Its report goes to stderr
+# so that stdout carries only the output of the targets that depend on it. bun
+# install only warns when a download fails and keeps an older build, so the
+# version is checked afterwards. The recipe deletes nothing in node_modules,
+# since another make's install may be writing the build.
+.PHONY: bun-install
+bun-install: bun.lock
+	@grep -q '"packageManager":[[:space:]]*"bun@$(BUN_VERSION)"' package.json || { echo "package.json must pin @oven/$(BUN_BUILD) and set packageManager to bun@ that version." >&2; exit 1; }
+	@if test "$$($(BUN) --version 2>/dev/null)" = "$(BUN_VERSION)"; then $(BUN) install --frozen-lockfile >&2; else PATH='$(subst ','\'',$(subst $(dir $(BUN)):,,$(PATH)))' bun install --frozen-lockfile >&2; fi
+	@test "$$($(BUN) --version 2>/dev/null)" = "$(BUN_VERSION)" || { echo "bun install did not install Bun $(BUN_VERSION) at $(BUN). Remove node_modules/@oven/$(BUN_BUILD)/package.json and run make again; if that fails, run bun pm cache rm first." >&2; exit 1; }
+
 export CLANG_MODULE_CACHE_PATH := $(CURDIR)/.build/ModuleCache
 export UV_PROJECT_ENVIRONMENT := $(CURDIR)/.build/language-tooling
 SWIFT_FLAGS = --disable-sandbox --cache-path .build/cache --config-path .build/config --security-path .build/security
@@ -204,9 +231,9 @@ frequencies:
 	swiftc -swift-version 6 -O scripts/character-frequencies.swift -o $(FREQUENCIES_BIN)
 	$(FREQUENCIES_BIN)
 
-languages:
+languages: bun-install
 	uv run --frozen python scripts/language_data.py --output Sources/TypefaceCore/Resources/languages.json
-	bun fmt --no-script --no-config Sources/TypefaceCore/Resources/languages.json
+	$(BUN) fmt --no-script --no-config Sources/TypefaceCore/Resources/languages.json
 
 languages-check:
 	uv run --frozen python scripts/language_data.py --output Sources/TypefaceCore/Resources/languages.json --check
@@ -268,7 +295,7 @@ benchmark-startup: startup-build
 profile-startup: startup-build
 	./scripts/profile-startup.sh "$(abspath $(STARTUP_APP))" "$(abspath $(STARTUP_PROFILE))"
 
-lint: actions-lock-verify-local
+lint: bun-install actions-lock-verify-local
 	uv run --frozen ruff check scripts/language_data.py Tests/LanguageDataTests
 	uv run --frozen ruff format --check scripts/language_data.py Tests/LanguageDataTests
 	uv run --frozen ty check scripts/language_data.py Tests/LanguageDataTests
@@ -276,19 +303,19 @@ lint: actions-lock-verify-local
 	plutil -lint Config/TestFlight.plist Config/*.entitlements
 	plutil -lint scripts/repros/axpress-25200/Info.plist
 	plutil -lint scripts/repros/tab-picker/Info.plist
-	bun fmt --no-script --no-config --check
+	$(BUN) fmt --no-script --no-config --check
 	shellcheck scripts/*.sh scripts/release/*.sh tools/*.sh
 	shfmt -i 4 -d scripts tools
 	zizmor --persona pedantic .github/workflows
 
-fmt:
+fmt: bun-install
 	uv run --frozen ruff check --fix scripts/language_data.py Tests/LanguageDataTests
 	uv run --frozen ruff format scripts/language_data.py Tests/LanguageDataTests
 	swift format format --in-place --recursive Sources Tests Package.swift scripts
-	bun fmt --no-script --no-config
+	$(BUN) fmt --no-script --no-config
 	shfmt -i 4 -w scripts tools
 
-setup:
+setup: bun-install
 	lefthook install
 
 .PHONY: actions-lock-install actions-lock actions-lock-verify-local actions-lock-verify

@@ -27,6 +27,19 @@ make setup
 make actions-lock-install
 ```
 
+`make lint`, `make fmt` and `make languages` run `bun fmt`, whose output depends
+on the Bun version. `package.json` pins Bun as its platform builds, which
+Renovate updates. Those targets and `make setup` run `bun install` every time,
+which installs the one for this machine when it is missing or is not that
+version and otherwise changes nothing, and they run it instead of the Bun on
+`PATH`, as CI does. The version comes from this platform's `@oven/bun-*` entry
+in `package.json`. The install fails before it changes anything unless
+`packageManager`, from which CI bootstraps, names that version. The installed
+build runs the install when it is that version; otherwise a Bun from outside
+`node_modules` does, since the build it replaces may be broken. If the installed
+build still does not report the pinned version, the install fails with a message
+that says how to replace a damaged build.
+
 Use `make run` to build and launch the app, `make test` to run the tests,
 `make coverage` to check coverage, `make lint` to check formatting and lint
 rules, and `make fmt` to format the source and documentation.

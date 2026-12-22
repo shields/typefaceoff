@@ -75,7 +75,6 @@ jobs:
           brew update
           brew install xcodegen zizmor shellcheck shfmt jq uv
           uv python install 3.15
-          bun install --frozen-lockfile
       - run: make actions-lock-install
         env:
           GH_TOKEN: ${{ github.token }}

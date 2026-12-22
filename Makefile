@@ -206,7 +206,7 @@ frequencies:
 
 languages:
 	uv run --frozen python scripts/language_data.py --output Sources/TypefaceCore/Resources/languages.json
-	bun fmt Sources/TypefaceCore/Resources/languages.json
+	bun fmt --no-script --no-config Sources/TypefaceCore/Resources/languages.json
 
 languages-check:
 	uv run --frozen python scripts/language_data.py --output Sources/TypefaceCore/Resources/languages.json --check
@@ -276,7 +276,7 @@ lint: actions-lock-verify-local
 	plutil -lint Config/TestFlight.plist Config/*.entitlements
 	plutil -lint scripts/repros/axpress-25200/Info.plist
 	plutil -lint scripts/repros/tab-picker/Info.plist
-	bun fmt --check
+	bun fmt --no-script --no-config --check
 	shellcheck scripts/*.sh scripts/release/*.sh tools/*.sh
 	shfmt -i 4 -d scripts tools
 	zizmor --persona pedantic .github/workflows
@@ -285,11 +285,10 @@ fmt:
 	uv run --frozen ruff check --fix scripts/language_data.py Tests/LanguageDataTests
 	uv run --frozen ruff format scripts/language_data.py Tests/LanguageDataTests
 	swift format format --in-place --recursive Sources Tests Package.swift scripts
-	bun fmt
+	bun fmt --no-script --no-config
 	shfmt -i 4 -w scripts tools
 
 setup:
-	bun install --frozen-lockfile
 	lefthook install
 
 .PHONY: actions-lock-install actions-lock actions-lock-verify-local actions-lock-verify

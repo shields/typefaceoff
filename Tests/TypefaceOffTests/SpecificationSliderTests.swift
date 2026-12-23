@@ -88,7 +88,8 @@ import TypefaceCore
     #expect(model.comparison.a.size > 40)
     host.window.undoManager?.undo()
     #expect(model.comparison.a.size == 22 && model.comparison.b?.size == 22)
-    let position = slider.doubleValue
+    let position = slider.setting.position(22, in: slider.rules.range)
+    try await host.settle { slider.doubleValue == position }
     for (units, vertical, horizontal) in wheels {
       slider.scrollWheel(with: try wheelEvent(units, vertical: vertical, horizontal: horizontal))
     }
@@ -96,8 +97,7 @@ import TypefaceCore
     host.setContent(
       ComparisonInspector(model: model, state: model.inspector).preferredColorScheme(.light)
         .disabled(true))
-    try await host.settle()
-    #expect(!slider.isEnabled)
+    try await host.settle { !slider.isEnabled }
     #expect(
       host.subviews.compactMap { $0 as? SpecificationFieldView }.allSatisfy { !$0.field.isEnabled })
   }
